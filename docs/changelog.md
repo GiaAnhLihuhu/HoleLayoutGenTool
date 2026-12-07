@@ -233,3 +233,12 @@ Chạy bộ kiểm tra bất biến (`tests/sync-invariants.js`) qua 25 thao tá
 - Khi đang sửa object (bấm đúp): object chính có nút xoay (vòng cam) ở góc trên phải; nắm kéo vòng quanh để xoay mọi object đang chọn tại chỗ (snap 15°, giữ Alt để xoay từng 1°), hiện số độ (↻ = theo chiều kim đồng hồ như Unity). Undo được.
 - Object đang chọn có mũi tên cam chỉ hướng (trục Z của object) — thấy được xoay cả với object tròn.
 - Files: `js/ui/canvas-input.js`, `js/ui/draw.js`.
+
+## 2026-12-08 (32) — Kéo cạnh khung để giãn / co cụm theo một chiều
+- Khung chọn cụm có 4 tay cầm ở giữa 4 cạnh. Kéo cạnh trái / phải để đổi chiều ngang, trên / dưới để đổi chiều dọc; cạnh đối diện đứng yên. Xem trước khung mới + kích thước (m); thả chuột mới áp dụng, Undo được.
+- Số object tự tăng / giảm, khoảng cách giữa object giữ như cũ, hình được kéo giãn theo chiều đó (`stretchUnits` trong `js/ui/transform.js`):
+  - pattern viền (vòng, khung, đường, sao, tim…): kéo giãn đường viền rồi rải lại dọc đường (vòng thành elip);
+  - pattern lấp diện tích: lấy hình kéo giãn làm khuôn, lấp lưới cùng bước (lưới vuông cho grid/rows/bricks…, lục giác cho còn lại);
+  - cụm vẽ tay: giãn điểm điều khiển rồi vẽ lại.
+- Vai trò, object riêng, số tầng, hướng của mỗi điểm mới lấy theo điểm gốc gần nhất. Lớp chuyển sang dạng điểm tự do (không hiện nhãn "đã sửa tay"). Cụm khoá, vòng mở màn, bomb không giãn.
+- Files: `js/ui/transform.js`, `js/ui/canvas-input.js`.
