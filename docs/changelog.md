@@ -265,3 +265,8 @@ Nguyên nhân và cách sửa:
 - Object xen nằm trong brief thì mang đúng vai trò của nó (G/S), không thì là object riêng (tự vào All objects).
 - Layout cũ bật Xen tier mà chưa chọn object vẫn dùng support nhỏ hơn 1 size như trước.
 - Files: `js/gen/patterns.js` (interSrc, idRole, paritySeq, parity2), `js/ui/ops.js` (pickInter), `js/core/constants.js`.
+
+## 2026-12-08 (37) — Xen kẽ chạy cả với cụm lưới caro (checker / bricks)
+- Lỗi: cụm lưới caro đã có sẵn điểm xen (ô 'alt'). Cách tô 2 màu tính trên mọi điểm nên các điểm còn trống rơi hết vào cùng một màu → chọn object xen (kể cả từ catalog) không có tác dụng.
+- Sửa: chỉ tô trên các điểm được phép xen (chưa có object / vai trò riêng, không phải ô 'alt'), bước lân cận lấy theo khoảng cách thật giữa chúng (lưới chéo cũng xen được). Đo trên layout mẫu: cụm caro 0 → 6/14 điểm được xen.
+- Files: `js/gen/patterns.js`.

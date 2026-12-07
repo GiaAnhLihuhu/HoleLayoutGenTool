@@ -216,7 +216,13 @@ export function slotsOf(c) {
   c.ops = c.ops || []; const p = FP(c.tier) * (c.kp || 1.05); const rng = mulberry(hash(c.id, c.sd || 0));
   let pts = (PAT[c.pat] || PAT.ring)(Math.max(0, c.n | 0), p, c, rng);
   if (c.wrap && c.wrap.n > 0) pts = pts.concat(wrapPts(pts, c));
-  const cr = Math.cos(rad(c.rot || 0)), sr = Math.sin(rad(c.rot || 0)); let rr = 0; const isrc = interSrc(c); const par = isrc ? (SEQ.has(c.pat) ? paritySeq(pts, p) : parity2(pts, p)) : null;
+  const cr = Math.cos(rad(c.rot || 0)), sr = Math.sin(rad(c.rot || 0)); let rr = 0; const isrc = interSrc(c); let par = null;
+  if (isrc) {   // chỉ tô trên các điểm được xen (bỏ điểm đã có object / vai trò riêng, điểm 'alt' của checker…), bước = khoảng cách lân cận thật của chúng
+    const E = []; pts.forEach((q, i) => { if (!q.t && !q.a && !q.oid) E.push(i) }); const sub = E.map(i => pts[i]);
+    const nn = sub.map((a, i) => { let d = 1e9; for (let j = 0; j < sub.length; j++) if (j !== i) d = Math.min(d, hyp(a.x - sub[j].x, a.z - sub[j].z)); return d }).filter(d => d < 1e8).sort((a, b) => a - b);
+    const step = Math.max(p, nn.length ? nn[nn.length >> 1] : p); const col = SEQ.has(c.pat) ? paritySeq(sub, step) : parity2(sub, step);
+    par = new Int8Array(pts.length); E.forEach((i, k) => { par[i] = col[k] });
+  }
   const out = pts.map((q, i) => {
     let t = q.t || (q.a ? (c.alt?.t || c.tier) : c.tier); let r = q.r || (q.a ? (c.alt?.role || 'F') : c.role); let oid = q.oid || (q.a ? null : c.objId) || null;
     if (isrc && !q.t && !q.a && !q.oid && par[i]) { if (isrc.startsWith('id:')) { const id = isrc.slice(3); t = S.byId.get(id)?.pts || t; const rr2 = idRole(id); if (rr2) { r = rr2; oid = null } else oid = id } else { r = isrc; t = c.tier - 1 } }
