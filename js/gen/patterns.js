@@ -181,26 +181,45 @@ export function chooseWrap(c, t, shape, avail, want) {
   if (!best && avail >= .6 * caps[0] && want > 0) best = Math.min(avail, caps[0]);
   return best;
 }
-export const shapeKey = c => [c.ver || 0, c.pat, c.n, c.tier, c.kp, c.role, c.r, c.m, c.hx, c.hz, c.k, c.a0, c.kp2, c.cols, c.mode, c.altN, (c.ops || []).join(), JSON.stringify(c.wrap || 0), JSON.stringify(c.alt || 0), c.rings ? JSON.stringify(c.rings) : '', c.shape || '', c.pts ? c.pts.length + ':' + (c.pts[0] || []).join() : '', c.interId || '', interSrc(c) || '', c.objId || '', S.fpKey].join('|');
+export const shapeKey = c => [c.ver || 0, c.pat, c.n, c.tier, c.kp, c.role, c.r, c.m, c.hx, c.hz, c.k, c.a0, c.kp2, c.cols, c.mode, c.altN, (c.ops || []).join(), JSON.stringify(c.wrap || 0), JSON.stringify(c.alt || 0), c.rings ? JSON.stringify(c.rings) : '', c.shape || '', c.pts ? c.pts.length + ':' + (c.pts[0] || []).join() : '', c.interId || '', interSrc(c) || '', c.interId ? idRole(c.interId) || '' : '', c.objId || '', S.fpKey].join('|');
 export const keyOf = c => shapeKey(c) + '|' + c.rot + '|' + c.cx + '|' + c.cz + '|' + (c.oya || 0);
-/** Xen tier (V5): slot lẻ dùng object NHỎ HƠN một size, không thu nhỏ chính object của cụm.
- *  Nguồn object: c.interId (người dùng đã chọn từ catalog) → support trong brief đúng size nhỏ hơn (trả về vai trò 'S{k}').
- *  Không có nguồn nào thì toán tử không có tác dụng (ui/ops.js hỏi người dùng trước khi bật). */
+/** Xen kẽ (V5): một nửa số điểm dùng object khác — cùng size hay khác size đều được.
+ *  Nguồn: c.interId (người dùng chọn, trong All objects hoặc catalog). Layout cũ chưa chọn thì dùng support nhỏ hơn 1 size như trước.
+ *  Trả 'id:<ID>' hoặc vai trò 'S{k}'. */
 export function interSrc(c) {
-  if (!(c.ops || []).includes('inter') || /^G/.test(c.role || '') || (c.tier | 0) <= 1) return null;
+  if (!(c.ops || []).includes('inter')) return null;
   if (c.interId) return 'id:' + c.interId;
+  if (/^G/.test(c.role || '') || (c.tier | 0) <= 1) return null;
   const tt = c.tier - 1; const k = (S.brief?.sup || []).findIndex(o => o.size === tt && o.id && !o.goal);
   return k >= 0 ? 'S' + (k + 1) : null;
+}
+/** Vai trò của object id trong brief (goal trước, rồi All objects); không có thì null. Object quyết định vai trò. */
+export function idRole(id) { const B = S.brief; if (!B || !id) return null; const g = B.goals.findIndex(o => o.id === id); if (g >= 0) return 'G' + (g + 1); const k = B.sup.findIndex(o => o.id === id); return k >= 0 ? 'S' + (k + 1) : null; }
+/** Pattern dạng đường (vòng, xoắn, cung, khung…): xen theo thứ tự dọc từng đường; mỗi đường mới (điểm kế tiếp cách xa) đổi màu bắt đầu
+ *  để các đường kề nhau lệch nhau. */
+const SEQ = new Set(['ring', 'dring', 'conc', 'spiral', 'arc', 'line', 'frame', 'star', 'heart', 'sunburst', 'flower', 'polyR', 'ringR', 'frameR', 'diamondR', 'raysR']);
+export function paritySeq(pts, p) {
+  const out = new Int8Array(pts.length); let start = 0, k = 0;
+  for (let i = 0; i < pts.length; i++) { if (i && Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z) > p * 1.6) { start ^= 1; k = 0; } out[i] = (start + k++) & 1; }
+  return out;
+}
+/** Tô 2 màu theo lân cận (BFS): hai điểm sát nhau (≤ 1.25 bước) khác màu. Lưới vuông → bàn cờ, vòng / đường → xen từng cái,
+ *  nhiều vòng đồng tâm hay nhiều hàng → xen cả giữa các đường. Trả mảng 0/1. */
+export function parity2(pts, p) {
+  const n = pts.length, col = new Int8Array(n).fill(-1), lim = (p * 1.25) ** 2;
+  for (let s0 = 0; s0 < n; s0++) { if (col[s0] >= 0) continue; col[s0] = 0; const q = [s0];
+    while (q.length) { const i = q.shift(); for (let j = 0; j < n; j++) { if (col[j] >= 0) continue; const dx = pts[i].x - pts[j].x, dz = pts[i].z - pts[j].z; if (dx * dx + dz * dz <= lim) { col[j] = 1 - col[i]; q.push(j); } } } }
+  return col;
 }
 export function slotsOf(c) {
   const k = keyOf(c); if (c._k === k) return c._s;
   c.ops = c.ops || []; const p = FP(c.tier) * (c.kp || 1.05); const rng = mulberry(hash(c.id, c.sd || 0));
   let pts = (PAT[c.pat] || PAT.ring)(Math.max(0, c.n | 0), p, c, rng);
   if (c.wrap && c.wrap.n > 0) pts = pts.concat(wrapPts(pts, c));
-  const cr = Math.cos(rad(c.rot || 0)), sr = Math.sin(rad(c.rot || 0)); let rr = 0; const isrc = interSrc(c);
+  const cr = Math.cos(rad(c.rot || 0)), sr = Math.sin(rad(c.rot || 0)); let rr = 0; const isrc = interSrc(c); const par = isrc ? (SEQ.has(c.pat) ? paritySeq(pts, p) : parity2(pts, p)) : null;
   const out = pts.map((q, i) => {
     let t = q.t || (q.a ? (c.alt?.t || c.tier) : c.tier); let r = q.r || (q.a ? (c.alt?.role || 'F') : c.role); let oid = q.oid || (q.a ? null : c.objId) || null;
-    if (isrc && !q.t && !q.a && !q.oid && i % 2) { t = c.tier - 1; if (isrc.startsWith('id:')) oid = isrc.slice(3); else r = isrc }
+    if (isrc && !q.t && !q.a && !q.oid && par[i]) { if (isrc.startsWith('id:')) { const id = isrc.slice(3); t = S.byId.get(id)?.pts || t; const rr2 = idRole(id); if (rr2) { r = rr2; oid = null } else oid = id } else { r = isrc; t = c.tier - 1 } }
     rr = Math.max(rr, hyp(q.x, q.z) + FP(t) / 2);
     // ya: hướng object (độ, quay quanh trục Y như Unity, chiều kim đồng hồ nhìn từ trên) = hướng chung của cụm (oya) + hướng riêng (sya)
     return { x: c.cx + q.x * cr - q.z * sr, z: c.cz + q.x * sr + q.z * cr, t, r, l: q.l || 0, oid, i, ya: (((c.oya || 0) + (q.ya || 0)) % 360 + 360) % 360 }

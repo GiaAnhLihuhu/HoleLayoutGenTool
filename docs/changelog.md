@@ -258,3 +258,10 @@ Nguyên nhân và cách sửa:
 ## 2026-12-08 (35) — Object quyết định vai trò (hết "dính" goal giữa hai cụm)
 - Lỗi: một điểm / lớp / vòng có object riêng (vd Kiwi) nhưng vẫn mang vai trò cũ (vd S1 của Cherry). Khi ★ Cherry làm goal, S1 → G1 nên Kiwi cũng thành "G1" (nhãn G1 trên map, badge đếm sai), nhìn như cụm bên cạnh dính theo.
 - Sửa (`js/ui/brief-sync.js`, chạy mỗi lần vẽ lại panel): object riêng ở điểm (`sid`), lớp (`objId`), vòng mở màn (`id`), mục vẽ (`id:`) đều được chuyển thành vai trò của chính object đó (dòng Goal / All objects của nó; chưa có thì thêm dòng). Không đổi object nào trên map, chỉ sửa nhãn / vai trò; file Unity giữ nguyên (đã đối chiếu 2 seed). Layout đã bị lỗi sẽ tự đúng lại khi mở.
+
+## 2026-12-08 (36) — "Xen tier" → "Xen kẽ": cùng hoặc khác size, xen theo từng đường
+- Đổi tên toán tử thành **Xen kẽ**. Bật lên thì hỏi object xen: chọn trong Goal / All objects (cùng size xếp trước) hoặc từ catalog — cùng size hay khác size đều được; bỏ giới hạn "phải nhỏ hơn 1 size", không còn chặn cụm goal / size 1.
+- Cách xen: pattern dạng đường (vòng, vòng đồng tâm, xoắn, cung, khung, sao, tim, tia…) xen từng cái dọc mỗi đường, đường kế tiếp lệch một nhịp; pattern lưới / lấp diện tích tô 2 màu theo lân cận → lưới vuông thành bàn cờ.
+- Object xen nằm trong brief thì mang đúng vai trò của nó (G/S), không thì là object riêng (tự vào All objects).
+- Layout cũ bật Xen tier mà chưa chọn object vẫn dùng support nhỏ hơn 1 size như trước.
+- Files: `js/gen/patterns.js` (interSrc, idRole, paritySeq, parity2), `js/ui/ops.js` (pickInter), `js/core/constants.js`.
