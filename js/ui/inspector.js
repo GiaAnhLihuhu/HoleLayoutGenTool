@@ -23,7 +23,14 @@ export function renderInsp() {
   const selU = new Set(selC().map(c => c.uid != null && c.uid >= 0 ? c.uid : 'c' + c.id));
   $('#sSel').textContent = ids.length ? `${selU.size} unit đang chọn` : '';
   if (!L || !ids.length) { el.innerHTML = '<span class="mu">Click một unit trên map. Shift+click để chọn nhiều, kéo khung trên nền trống.</span>'; return }
-  if (selU.size > 1) { el.innerHTML = `<p>${selU.size} unit. Q/E xoay, L khoá, Delete xoá, Ctrl/Cmd+D nhân bản.</p>`; return }
+  if (selU.size > 1) {
+    el.innerHTML = `<p>${selU.size} cụm đang chọn. Shift + bấm để thêm, Ctrl/Cmd + bấm để bỏ bớt.</p>
+      <div class="row"><button data-a="merge" data-tip="Gộp các cụm đang chọn thành một cụm (Ctrl/Cmd+G).">Gộp cụm</button><button data-g="0.9" data-tip="Thu nhỏ 10%, bớt object (phím -).">− Thu nhỏ</button><button data-g="1.1" data-tip="Phóng to 10%, thêm object (phím =).">+ Phóng to</button></div>
+      <div class="row" style="margin-top:6px"><button data-a="lock">Khoá (L)</button><button data-a="dup">Nhân bản</button><button data-a="del">Xoá</button><button data-a="copy">Copy</button></div>`;
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+    el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => act('grow', +b.dataset.g));
+    return
+  }
   let c = L.clumps.find(c => c.id === S.focusId && ids.includes(c.id)) || L.clumps.find(c => c.id === ids[0]); if (!c) { el.innerHTML = ''; return }
   const mem = c.uid != null && c.uid >= 0 ? L.clumps.filter(o => o.uid === c.uid) : [c];
   const oc = objC(); let objH = '';
@@ -43,7 +50,8 @@ export function renderInsp() {
   ${c.kind === 'bomb' ? `<div class="g2"><label>Size<select data-f="size">${['L', 'M', 'S'].map(x => `<option ${x === c.size ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Kiểu<select data-f="bk">${['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8'].map(x => `<option ${x === c.bk ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>` : ''}
   ${isOpen ? `<label data-tip="Hình chung của các vòng mở màn.">Hình vòng<select data-f="shape">${Object.keys(OPENS).map(k => `<option value="${k}" ${k === c.shape ? 'selected' : ''}>${OPENS[k]}</option>`).join('')}</select></label>` : ''}
   <div class="row" style="margin-top:8px"><button data-a="lock">${c.locked ? 'Mở khoá' : 'Khoá'} (L)</button>${isOpen ? '' : '<button data-a="dup">Nhân bản</button><button data-a="del">Xoá</button>'}${fixed || isOpen ? '' : '<button data-a="rr" data-tip="Đổi sang combo khác, giữ số lượng từng vai trò của unit.">Sinh lại cụm</button>'}<button data-a="copy" data-tip="Copy cụm (Ctrl/Cmd+C), rồi di chuột tới chỗ cần và Ctrl/Cmd+V.">Copy</button>${fixed || isOpen ? '' : `<button id="reDraw" data-tip="Vào chế độ vẽ để vẽ lại lớp này (giữ object). Cụm vẽ tay thì hiện lại các điểm điều khiển để kéo chỉnh.">Vẽ lại</button>`}</div>
-  <p class="note">Q / E xoay cả cụm · kéo trên map để di chuyển.</p>`;
+  <div class="row" style="margin-top:6px"><button data-g="0.9" data-tip="Thu nhỏ cả cụm 10%, bớt object (phím -).">− Thu nhỏ</button><button data-g="1.1" data-tip="Phóng to cả cụm 10%, thêm object, khoảng cách giữ nguyên (phím =).">+ Phóng to</button></div>
+  <p class="note">Q / E xoay cả cụm · − / = thu nhỏ / phóng to · kéo trên map để di chuyển.</p>`;
   const detail = fixed || isOpen ? '' : `<h3 class="sec">Chi tiết lớp đang chọn <span class="mu sm">${esc(PN[c.pat] || c.pat)} · ${c.role}</span></h3>
    ${c.custom && !c.draw ? `<p class="note" style="color:#c25e00;margin:0 0 6px">Lớp này đã sửa tay từng object. Sinh lại cụm sẽ mất các chỉnh sửa. <button id="unC" style="min-height:28px;padding:2px 8px;font-size:12px" data-tip="Bỏ mọi chỉnh sửa từng object, về lại hình như lúc gen.">Huỷ sửa tay</button></p>` : ''}
    <div class="g2"><label data-tip="Khoảng cách giữa các object trong lớp, tính theo bội số footprint. 1.0–1.15 là sát, 1.3–1.6 là thưa (phím [ ]).">Mật độ k_pitch<input data-f="kp" type="number" step="0.05" min="1" max="1.6" value="${c.kp}"></label>
@@ -66,6 +74,7 @@ export function renderInsp() {
   });
   el.querySelectorAll('[data-op]').forEach(i => i.onchange = () => { const on = i.checked; if (i.dataset.op === 'inter' && on) i.checked = false; setOp([c], i.dataset.op, on) });
   el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+  el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => act('grow', +b.dataset.g));
 }
 export function roleSize(r) { const b = S.brief; if (!b) return 0; const o = r[0] === 'G' ? b.goals[+r.slice(1) - 1] : r[0] === 'S' ? b.sup[+r.slice(1) - 1] : null; return o ? o.size : 0 }
 export function setRings(c, k) { const rs = c.rings; while (rs.length > k) rs.pop(); while (rs.length < k) { const l = rs[rs.length - 1]; const t = l.t; const r = +(l.r + FP(t) * 1.05).toFixed(2); rs.push({ r, t, n: Math.round(TAU * r / (FP(t) * 1.05)), role: l.role }) } c.n = rs.reduce((a, g) => a + g.n, 0) }

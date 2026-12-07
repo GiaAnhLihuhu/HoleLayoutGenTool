@@ -9,6 +9,8 @@ export async function loadCatalog(){
     for(const o of S.cat)S.byId.set(o.id,o);
     S.themes=[...new Set(S.cat.map(o=>o.theme))].sort();
   }catch(e){S.catErr=true}
+  // kích thước collider thật (đo trong Unity) để kiểm tra đè: data/shape-unity.json
+  try{const r=await fetch('data/shape-unity.json');if(r.ok)S.shape=await r.json()}catch(e){S.shape=null}
   updStatus();
 }
 export function updStatus(){

@@ -117,7 +117,7 @@ export function drawMap(g, w, h, v, opt = {}) {
       }
       if (S.obj && S.obj.id === c.id && S.obj.i === s.i) { g.strokeStyle = '#ff7a00'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, rr + 4, 0, TAU); g.stroke() }
     }
-    if (c.custom && !c.draw) { const b0 = bboxOf([c]); const [a1, b1] = T(b0.x0, b0.z1); g.save(); g.fillStyle = '#ff7a00'; g.font = '700 10px "Be Vietnam Pro",sans-serif'; g.textAlign = 'left'; g.fillText('đã sửa tay', a1, b1 - 4); g.restore() }
+    if (c.custom && !c.draw && !c.autoFix) { const b0 = bboxOf([c]); const [a1, b1] = T(b0.x0, b0.z1); g.save(); g.fillStyle = '#ff7a00'; g.font = '700 10px "Be Vietnam Pro",sans-serif'; g.textAlign = 'left'; g.fillText('đã sửa tay', a1, b1 - 4); g.restore() }
     if (c.pat === 'pile' && c.kind !== 'fill') { const [x, y] = T(c.cx, c.cz); g.save(); g.setLineDash([4, 4]); g.strokeStyle = dark ? '#ccc' : '#555'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, radOf(c) * sc + 4, 0, TAU); g.stroke(); g.restore() }
     if (c.kind === 'open') { const [x, y] = T(c.cx, c.cz); g.strokeStyle = '#1f8a3b'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, radOf(c) * sc + 5, 0, TAU); g.stroke(); g.fillStyle = '#1f8a3b'; g.font = '700 12px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center'; g.fillText('OPEN', x, y - radOf(c) * sc - 10) }
     if (c.locked) {
@@ -149,7 +149,7 @@ export function drawMap(g, w, h, v, opt = {}) {
   if (box) { g.strokeStyle = '#3341c4'; g.setLineDash([4, 3]); g.strokeRect(box[0], box[1], box[2] - box[0], box[3] - box[1]); g.setLineDash([]) }
   g.restore();
 }
-export function draw() { const d = devicePixelRatio || 1; ctx.setTransform(d, 0, 0, d, 0, 0); drawMap(ctx, cv.width / d, cv.height / d, S.view); if (S.overlay) S.overlay(ctx, cv.width / d, cv.height / d, S.view); $('#empty').hidden = !!S.L }
+export function draw() { const d = devicePixelRatio || 1; ctx.setTransform(d, 0, 0, d, 0, 0); drawMap(ctx, cv.width / d, cv.height / d, S.view); if (S.overlay) S.overlay(ctx, cv.width / d, cv.height / d, S.view); if (S.selOverlay && !S.draw) S.selOverlay(ctx, cv.width / d, cv.height / d, S.view); $('#empty').hidden = !!S.L }
 export function fit() { if (!S.L) return; const b = bboxOf(S.L.clumps); const r = cv.getBoundingClientRect(); S.view.x = (b.x0 + b.x1) / 2; S.view.z = (b.z0 + b.z1) / 2; S.view.sc = Math.min(r.width / (b.x1 - b.x0 + 30), r.height / (b.z1 - b.z0 + 40)); draw() }
 export function renderLegend() {
   const L = [['<span class="chip" style="background:#e5383b;outline:1.5px solid #111"></span>', 'Goal G1'], ['<span class="chip" style="background:#f48c06;outline:1.5px solid #111"></span>', 'G2'], ['<span class="chip" style="background:#2a9d47;outline:1.5px solid #111"></span>', 'G3'], ['<span class="chip" style="background:#1f6feb;outline:1.5px solid #111"></span>', 'G4'],

@@ -27,14 +27,15 @@ js/
   core/               dom, math, constants, rng, store (localStorage), state (S, FP, R, cost)
   data/               catalog (Object Catalog, normBrief), brief-parse (đọc sheet / CSV)
   gen/                geom, patterns, layout-util, units, mosaic, bombs, combo-name, run (K ứng viên)
-  sim/                zones (Mở màn → Finale), greedy (người chơi ăn tham), ground (GroundGenerator)
+  sim/                overlap (kiểm tra đè theo collider thật), zones (Mở màn → Finale), greedy (người chơi ăn tham), ground (GroundGenerator)
   eval/               evaluate (điểm + check đỏ / vàng)
   draw/               tools (hình học vẽ: đường, vòng, lưới, bút rải; không đụng DOM)
   app/                generate (nút Gen, reeval), history (undo / redo)
   ui/                 draw, canvas-input, menu, inspector, right-panel, growth-chart, actions,
                       edit-object, clipboard, palette, picker, brief-form, settings, toolbar,
                       help, tooltip, modal, toast, icons, ops (toán tử V, xen tier), layers (các lớp của cụm),
-                      draw-mode (chế độ vẽ pattern), count-badge (vượt số lượng)
+                      draw-mode (chế độ vẽ pattern), count-badge (vượt số lượng),
+                      transform (gộp / phóng cụm), overlap-fix (gỡ đè)
   io/                 unity-level (Level JSON cho Unity), export (Layout JSON, PNG), import-json,
                       brief-file (CSV / Excel), download
 catalog.json          Object Catalog rút gọn: [id, theme, pts, fp, h, màu, hex, loại support, lv, ic, ip]

@@ -10,6 +10,8 @@ import { BSCALE } from '../gen/layout-util.js';
 import { slotsOf } from '../gen/patterns.js';
 import { showModal } from '../ui/modal.js';
 import { save } from './download.js';
+import { overlapCount } from '../sim/overlap.js';
+import { fixOverlaps } from '../ui/overlap-fix.js';
 
 /** enum CategoryType (_Project/Scripts/Generated/CategoryType.cs), đọc từ Unity ngày 2026-12-07. */
 export const CATEGORY = { None: 0, Beach: 1, BearFavorite: 2, Breads: 3, Breakfast: 4, Cakes: 5, Camping: 6, Common: 7, Desserts: 8, Drinks: 9, Farm: 10, FastFood: 11, Fruits: 12, JapaneseFood: 13, Knitting: 14, Obstacles: 15, Office: 16, Retrogames: 17, Secretgarden: 18, Toys: 19, TreeFlower: 20, Tropical: 21, Undersea: 22, Valentine: 23, Vegetables: 24, Word: 25, Xmas: 26, Fitness: 27, Universal: 28, Easter: 29, Fashion: 30, Holefood: 31, Disco: 32, Fruits2: 33, Bath: 34, BrickToys: 35, Egypt: 36, Garage: 37, Museum: 38, Artclass: 39, Bedroom: 40, Cosmetic: 41, Skiing: 42, USA: 43, Sport: 44, Hospital: 45, Film: 46, Ailen: 47, Fairytale: 48, Halloween2026: 49, BearLeague: 50, Bearleague_01: 51 };
@@ -90,7 +92,7 @@ export function exportUnity() {
   const list = allMapThemes(); const def = defaultMapTheme(B.theme);
   const render = () => {
     const { level, report } = unityLevel({ mapThemeID: $('#uTheme')?.value || def });
-    const warn = [];
+    const warn = []; const ov = overlapCount(S.L);
     if (report.missing.size) warn.push(`Bỏ ${[...report.missing.values()].reduce((a, b) => a + b, 0)} slot vì ID không có trong catalog: ${[...report.missing.keys()].map(esc).join(', ')}`);
     if (report.droppedGoals.length) warn.push(`Goal không có trên map nên Unity sẽ xoá: ${report.droppedGoals.map(esc).join(', ')}`);
     if (!(B.theme in CATEGORY)) warn.push(`Theme “${esc(B.theme)}” không có trong CategoryType, ghi categoryType = 0.`);
@@ -103,7 +105,9 @@ export function exportUnity() {
       <tr><td>props</td><td>${level.props.length}${report.stacked ? ` (${report.stacked} object xếp tầng)` : ''}</td></tr>
       <tr><td>specialProps</td><td>${level.specialProps.length} bomb</td></tr>
       ${fill ? `<tr><td>Filler</td><td>${fill}</td></tr>` : ''}
+      <tr><td>Đè nhau</td><td>${ov ? `<b style="color:var(--red)">${ov} cặp object đè nhau</b> <button id="uFix" style="min-height:26px;padding:1px 8px;font-size:12px" data-tip="Đẩy các object đè nhau ra cho vừa chạm (kích thước collider đo trong Unity). Cụm bị dời chuyển sang dạng sửa tay.">Gỡ đè</button>` : '<span style="color:var(--ok)">không có</span>'}</td></tr>
     </tbody></table>${warn.length ? `<p style="color:var(--yel)">${warn.join('<br>')}</p>` : ''}`;
+    const fx = $('#uFix'); if (fx) fx.onclick = () => { fixOverlaps(); render(); };
     return level;
   };
   showModal(`<h3>Xuất Level JSON cho Unity</h3>

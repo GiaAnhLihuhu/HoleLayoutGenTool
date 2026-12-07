@@ -8,7 +8,7 @@ import { clamp, hyp } from '../core/math.js';
 import { hash, mulberry } from '../core/rng.js';
 import { FP, S } from '../core/state.js';
 import { num } from '../data/brief-parse.js';
-import { avoidOverlap, brushDab, gridStroke, lineStroke, ringStroke } from '../draw/tools.js';
+import { avoidOverlap, freeStroke, gridStroke, lineStroke, ringStroke } from '../draw/tools.js';
 import { slotsOf } from '../gen/patterns.js';
 import { newId } from './actions.js';
 import { W2S, cv, draw, supCol } from './draw.js';
@@ -22,10 +22,10 @@ const HINT = {
   line: 'Bấm từng điểm · bấm lại điểm đầu để khép kín · Enter hoặc bấm đúp để xong · Backspace bỏ điểm cuối · kéo một điểm để chỉnh.',
   ring: 'Bấm giữ ở tâm rồi kéo ra bán kính. Tâm tự hút vào spawn / tâm cụm gần đó. Kéo chấm tâm hoặc chấm bán kính để chỉnh.',
   grid: 'Kéo một khung chữ nhật. Kéo chấm góc để chỉnh.',
-  brush: 'Giữ chuột và quét. Thả chuột là xong một nét.',
+  brush: 'Giữ chuột và vẽ tự do: object nối nhau dọc theo nét bút (như Đường nhưng vẽ tay). Thả chuột là xong một nét.',
   erase: 'Giữ chuột và quét qua các object để xoá.',
 };
-const DEF = { kp: 1.05, avoid: true, closed: false, curved: false, rows: 1, sides: 0, arc: 360, rings: 1, rot: 0, kind: 'square', radius: 3, density: 50, mode: 'mix', seq: '1,2' };
+const DEF = { jitter: 0, seed: 1, kp: 1.05, avoid: true, closed: false, curved: false, rows: 1, sides: 0, arc: 360, rings: 1, rot: 0, kind: 'square', radius: 3, density: 50, mode: 'mix', seq: '1,2' };
 
 /* ---------- mục brush ---------- */
 const roleObj = r => r[0] === 'G' ? S.brief.goals[+r.slice(1) - 1] : r[0] === 'S' ? S.brief.sup[+r.slice(1) - 1] : null;
@@ -63,7 +63,7 @@ function strokePts(D) {
   if (D.tool === 'line') return lineStroke(ctrl, { closed: p.closed, curved: p.curved, pitch, rows: p.rows | 0 || 1 });
   if (D.tool === 'ring' && ctrl.length >= 2) return ringStroke(ctrl[0], hyp(ctrl[1][0] - ctrl[0][0], ctrl[1][1] - ctrl[0][1]), { sides: p.sides | 0, arc: +p.arc || 360, rings: p.rings | 0 || 1, pitch, rot: +p.rot || 0 });
   if (D.tool === 'grid' && ctrl.length >= 2) return gridStroke(ctrl[0], ctrl[1], { kind: p.kind, pitch, rot: +p.rot || 0 });
-  if (D.tool === 'brush') return D.dabs || [];
+  if (D.tool === 'brush') return freeStroke(D.ctrl, { rows: p.rows | 0 || 1, pitch, jitter: (+p.jitter || 0) / 100, seed: p.seed | 0 });
   return [];
 }
 function existingSlots(exceptId) {
@@ -87,32 +87,43 @@ export function startDraw(opt = {}) {
     if (keys.size) items = [...keys].map(([key, w]) => ({ key, w }));
     if (ed.draw) { tool = ed.draw.tool; p = { ...DEF, ...ed.draw.p }; ctrl = ed.draw.ctrl.map(q => q.slice()); items = ed.draw.items || items; }
   }
+  if (!ed) p.closed = false;
   S.draw = { tool, p, items, ctrl, ghost: null, editing: ed ? ed.id : null, dabs: [] };
   cv.style.cursor = 'crosshair'; S.overlay = overlay; S.drawH = handlers; renderDrawPanel(); draw(); $('#insp').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 export function stopDraw() { S.draw = null; S.overlay = null; S.drawH = null; cv.style.cursor = ''; renderInsp(); draw(); syncBtn(); }
 function syncBtn() { const b = $('#drawBtn'); if (b) b.classList.toggle('on', !!S.draw); }
 
+/** Ghi điểm của nét vào cụm c (pat 'poly'), lưu tham số nét để vẽ lại / scale. */
+function applyPts(c, pts, D) {
+  const cx = pts.reduce((a, q) => a + q.x, 0) / pts.length, cz = pts.reduce((a, q) => a + q.z, 0) / pts.length;
+  Object.assign(c, {
+    pat: 'poly', custom: true, cx: +cx.toFixed(2), cz: +cz.toFixed(2), ax: cx, az: cz, rot: 0, n: pts.length,
+    pts: pts.map(q => [+(q.x - cx).toFixed(3), +(q.z - cz).toFixed(3)]), sr: pts.map(q => q.it.r), st: pts.map(q => q.it.t), sl: pts.map(() => 0), sid: pts.map(q => q.it.oid),
+    role: pts[0].it.r, tier: pts[0].it.t, name: 'Nét vẽ · ' + DTOOLS[D.tool][0], ver: (c.ver || 0) + 1, _k: null,
+    draw: { tool: D.tool, p: { ...D.p }, ctrl: D.ctrl.map(q => q.slice()), items: D.items.map(x => ({ ...x })) },
+  });
+  delete c.orig;
+}
+/** Sinh lại điểm của cụm vẽ tay từ tham số nét (sau khi scale / sửa tham số). Trả false nếu không còn điểm nào. */
+export function regenDrawn(c) {
+  if (!c.draw) return false;
+  const D = { tool: c.draw.tool, p: { ...DEF, ...c.draw.p }, items: c.draw.items, ctrl: c.draw.ctrl.map(q => q.slice()), ghost: null, editing: c.id };
+  const pts = finalPts(D); if (!pts.length) return false; applyPts(c, pts, D); return true;
+}
 function commit() {
   const D = S.draw; if (!D) return;
   if (!D.items.length) { toast('Chọn object để vẽ trước (+ Goal / support hoặc + Object…)'); return; }
   const pts = finalPts(D);
   if (!pts.length) { toast(D.p.avoid ? 'Nét vẽ chưa có object nào (mọi điểm đều đè lên object có sẵn; tắt “Tránh đè” nếu muốn vẽ đè)' : 'Nét vẽ chưa có object nào'); return; }
   pushUndo();
-  const cx = pts.reduce((a, q) => a + q.x, 0) / pts.length, cz = pts.reduce((a, q) => a + q.z, 0) / pts.length;
   const L = S.L; let c = D.editing != null ? L.clumps.find(o => o.id === D.editing) : null;
   if (!c) { c = { id: newId(), uid: Math.max(0, ...L.clumps.map(o => o.uid | 0)) + 1, kind: 'unit', utype: 'drawn', locked: false, did: 0, kp: 1.05, rot: 0, ops: [] }; L.clumps.push(c); }
   else if (!c.custom) customize(c);
-  Object.assign(c, {
-    pat: 'poly', custom: true, cx: +cx.toFixed(2), cz: +cz.toFixed(2), ax: cx, az: cz, rot: 0, n: pts.length,
-    pts: pts.map(q => [+(q.x - cx).toFixed(3), +(q.z - cz).toFixed(3)]), sr: pts.map(q => q.it.r), st: pts.map(q => q.it.t), sl: pts.map(() => 0), sid: pts.map(q => q.it.oid),
-    role: pts[0].it.r, tier: pts[0].it.t, name: 'Nét vẽ · ' + DTOOLS[D.tool][0], ver: (c.ver || 0) + 1, _k: null,
-    draw: { tool: D.tool, p: { ...D.p }, ctrl: D.tool === 'brush' ? [] : D.ctrl.map(q => q.slice()), items: D.items.map(x => ({ ...x })) },
-  });
-  delete c.orig;
+  applyPts(c, pts, D);
   S.sel = new Set([c.id]); S.focusId = c.id;
   // tiếp tục ở chế độ vẽ cho nét mới; cụm vừa vẽ được chọn để "Vẽ lại" nếu cần
-  D.ctrl = []; D.ghost = null; D.dabs = []; D.editing = null;
+  D.ctrl = []; D.ghost = null; D.dabs = []; D.editing = null; D.p.closed = false;   // khép kín chỉ áp cho nét vừa vẽ
   reeval(true); renderDrawPanel();
 }
 
@@ -122,7 +133,7 @@ const handlers = {
   down(e, x, z) {
     const D = S.draw; const tol = 10 / S.view.sc;
     if (D.tool === 'erase') { pushUndo(); drag = { erase: true }; erase(x, z); return true; }
-    if (D.tool === 'brush') { drag = { brush: true, rng: mulberry(hash(Date.now() | 0, 3)) }; dab(x, z); return true; }
+    if (D.tool === 'brush') { D.p.seed = (Math.random() * 1e9) | 0; D.ctrl = [[x, z]]; drag = { brush: true }; draw(); return true; }
     const hi = D.ctrl.findIndex(q => hyp(q[0] - x, q[1] - z) < tol);
     if (hi >= 0) {
       if (D.tool === 'line' && hi === 0 && D.ctrl.length >= 3 && !D.p.closed && D.ghost) { D.p.closed = true; D.ghost = null; commit(); return true; }
@@ -136,7 +147,7 @@ const handlers = {
   move(e, x, z) {
     const D = S.draw; D.mouse = [x, z];
     if (drag?.erase) { erase(x, z); return true; }
-    if (drag?.brush) { dab(x, z); return true; }
+    if (drag?.brush) { const l = D.ctrl[D.ctrl.length - 1]; if (hyp(l[0] - x, l[1] - z) > .25) D.ctrl.push([x, z]); draw(); return true; }
     if (drag && drag.handle != null) { const sn = snapPt(x, z, e, D.ctrl.filter((_, i) => i !== drag.handle)); D.ctrl[drag.handle] = [sn[0], sn[1]]; D.snapLab = sn[2]; draw(); return true; }
     if (D.tool === 'line' && D.ctrl.length && !D.p.closed) { const sn = snapPt(x, z, e, D.ctrl); D.ghost = [sn[0], sn[1]]; D.snapLab = sn[2]; }
     draw(); return true;
@@ -144,7 +155,7 @@ const handlers = {
   up() {
     const D = S.draw; const d = drag; drag = null; if (!d) return true;
     if (d.erase) { reeval(true); return true; }
-    if (d.brush) { commit(); return true; }
+    if (d.brush) { if (D.ctrl.length === 1) D.ctrl.push([D.ctrl[0][0] + .01, D.ctrl[0][1]]); commit(); return true; }
     if (d.fresh) { const [a, b] = D.ctrl; if (hyp(a[0] - b[0], a[1] - b[1]) < .3) { D.ctrl = []; toast('Kéo rộng hơn một chút'); draw(); return true; } commit(); return true; }
     if (D.editing != null && D.ctrl.length >= 2) { commit(); return true; }
     draw(); return true;
@@ -152,7 +163,7 @@ const handlers = {
   dbl() { const D = S.draw; if (D.tool === 'line' && D.ctrl.length >= 2) { D.ghost = null; commit(); } return true; },
   key(e) {
     const D = S.draw; const k = e.key;
-    if (k === 'Escape') { if (D.ctrl.length) { D.ctrl = []; D.ghost = null; D.editing = null; draw(); renderDrawPanel(); } else stopDraw(); return true; }
+    if (k === 'Escape') { if (D.ctrl.length) { D.ctrl = []; D.ghost = null; D.editing = null; D.p.closed = false; draw(); renderDrawPanel(); } else stopDraw(); return true; }
     if (k === 'Enter') { D.ghost = null; if (D.ctrl.length >= 2 || (D.tool === 'line' && D.ctrl.length >= 1)) commit(); return true; }
     if (k === 'Backspace' && D.tool === 'line' && D.ctrl.length) { D.ctrl.pop(); draw(); return true; }
     const t = Object.keys(DTOOLS).find(x => DTOOLS[x][1].toLowerCase() === k.toLowerCase());
@@ -160,12 +171,6 @@ const handlers = {
     return false;
   },
 };
-function dab(x, z) {
-  const D = S.draw; const pitch = pitchOf(D);
-  const ex = D.p.avoid ? existingSlots(null).map(s => ({ x: s.x, z: s.z })) : [];
-  D.dabs = D.dabs.concat(brushDab([x, z], +D.p.radius || 3, ex.concat(D.dabs), { pitch, density: +D.p.density || 50, rng: drag.rng }));
-  draw();
-}
 function erase(x, z) {
   const r = +S.draw.p.radius || 3;
   for (const c of S.L.clumps.slice()) {
@@ -198,11 +203,11 @@ function overlay(g, w, h, v) {
   }
   if (ctrl.length) {
     g.save(); g.strokeStyle = '#3a5bd9'; g.lineWidth = 1.2; g.setLineDash([4, 4]); g.beginPath();
-    if (D.tool === 'line') { ctrl.forEach((q, i) => { const [x, y] = T(...q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (D.p.closed) g.closePath(); }
+    if (D.tool === 'line' || D.tool === 'brush') { ctrl.forEach((q, i) => { const [x, y] = T(...q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (D.p.closed && D.tool === 'line') g.closePath(); }
     else if (D.tool === 'ring' && ctrl.length >= 2) { const [x0, y0] = T(...ctrl[0]); const [x1, y1] = T(...ctrl[1]); g.moveTo(x0, y0); g.lineTo(x1, y1); }
     else if (D.tool === 'grid' && ctrl.length >= 2) { const [x0, y0] = T(...ctrl[0]); const [x1, y1] = T(...ctrl[1]); g.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); }
     g.stroke(); g.setLineDash([]);
-    D.ctrl.forEach(q => { const [x, y] = T(...q); g.fillStyle = '#fff'; g.strokeStyle = '#3a5bd9'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke(); });
+    if (D.tool !== 'brush') D.ctrl.forEach(q => { const [x, y] = T(...q); g.fillStyle = '#fff'; g.strokeStyle = '#3a5bd9'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke(); });
     if (D.snapLab) { const q = drag && drag.handle != null ? D.ctrl[drag.handle] : D.ghost; if (q) { const [x, y] = T(...q); g.fillStyle = '#3a5bd9'; g.font = '600 11px "Be Vietnam Pro",sans-serif'; g.fillText('↳ ' + D.snapLab, x + 8, y - 8); } }
     g.restore();
   }
@@ -225,8 +230,8 @@ export function renderDrawPanel() {
       ${field('rot', 'Xoay (°)', inp('rot', p.rot, 'type="number" step="15"'), 'Xoay điểm bắt đầu / đa giác.')}`,
     grid: `${field('kind', 'Kiểu', `<select data-dp="kind">${[['square', 'Vuông'], ['hex', 'So le'], ['checker', 'Bàn cờ (2 mục)'], ['border', 'Chỉ viền']].map(([k, l]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`, 'Bàn cờ: ô xen kẽ dùng mục 1 và mục 2 của brush.')}
       ${field('rot', 'Xoay (°)', inp('rot', p.rot, 'type="number" step="15"'), 'Xoay cả lưới.')}`,
-    brush: `${field('radius', 'Bán kính (m)', inp('radius', p.radius, 'type="number" min="0.5" max="15" step="0.5"'), 'Bán kính bút.')}
-      ${field('density', 'Mật độ', inp('density', p.density, 'type="number" min="5" max="100" step="5"'), '5–100. Càng cao càng dày.')}`,
+    brush: `${field('rows', 'Số hàng', inp('rows', p.rows || 1, 'type="number" min="1" max="6"'), 'Số hàng object chạy song song theo nét bút. 1 = một đường object nối nhau.')}
+      ${field('jitter', 'Độ lộn xộn (%)', inp('jitter', p.jitter || 0, 'type="number" min="0" max="100" step="10"'), '0 = thẳng hàng theo nét; cao hơn = lệch ngẫu nhiên quanh nét.')}`,
     erase: `${field('radius', 'Bán kính (m)', inp('radius', p.radius, 'type="number" min="0.5" max="15" step="0.5"'), 'Bán kính tẩy.')}`,
   }[D.tool];
   const items = D.items.map((x, i) => {

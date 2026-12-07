@@ -83,3 +83,37 @@ export function brushDab(c, radius, existing, { pitch = 1, density = 50, rng = M
 
 /** Bỏ điểm đè lên slot đang có trên map. slots: [{x, z, rad}] */
 export function avoidOverlap(pts, slots, myRad) { return pts.filter(p => !slots.some(s => hyp(s.x - p.x, s.z - p.z) < (s.rad + myRad) * .92)); }
+
+/** Bút rải theo nét: rải object dọc đường bút đi qua, lệch ngang ngẫu nhiên trong ± width.
+ *  count > 0: đúng số lượng (nếu còn chỗ); count = 0: tự tính theo mật độ. Cùng seed → cùng kết quả (vẽ lại / scale được). */
+export function brushPath(path, { count = 0, width = 2, pitch = 1, density = 50, seed = 1, existing = [] } = {}) {
+  if (!path.length) return [];
+  let s0 = seed >>> 0 || 1; const rng = () => { s0 = (s0 + 0x6D2B79F5) >>> 0; let t = s0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const seg = []; let L = 0;
+  for (let i = 0; i < path.length - 1; i++) { const l = hyp(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]); if (l > 1e-6) { seg.push([path[i], path[i + 1], L, l]); L += l; } }
+  const at = d => { if (!seg.length) return [path[0][0], path[0][1], 1, 0]; const s = seg.find(q => d <= q[2] + q[3]) || seg[seg.length - 1]; const t = Math.min(1, (d - s[2]) / s[3]); const dx = (s[1][0] - s[0][0]) / s[3], dz = (s[1][1] - s[0][1]) / s[3]; return [s[0][0] + (s[1][0] - s[0][0]) * t, s[0][1] + (s[1][1] - s[0][1]) * t, dx, dz]; };
+  const n = count > 0 ? count : Math.max(1, Math.round((Math.max(L, pitch) * Math.max(width * 2, pitch)) / (pitch * pitch) * .9 * density / 100));
+  const out = []; const all = existing.slice();
+  for (let i = 0; i < n; i++) {
+    const d = L * (n === 1 ? .5 : i / (n - 1));
+    for (let tr = 0; tr < 12; tr++) {
+      const [x0, z0, dx, dz] = at(Math.max(0, Math.min(L, d + (tr ? (rng() - .5) * pitch * 1.5 : 0))));
+      const off = (rng() * 2 - 1) * width; const x = x0 - dz * off, z = z0 + dx * off;
+      if (all.some(p => hyp(p.x - x, p.z - z) < pitch * .98)) continue;
+      const q = { x, z, k: out.length }; out.push(q); all.push(q); break;
+    }
+  }
+  return out;
+}
+
+/** Bút vẽ tự do: object nối nhau dọc đường bút (như tool Đường nhưng vẽ tay), rows hàng song song, jitter = độ lộn xộn 0–1. */
+export function freeStroke(path, { rows = 1, pitch = 1, jitter = 0, seed = 1 } = {}) {
+  if (!path.length) return [];
+  // làm mượt nét tay: bỏ điểm sát nhau, trung bình trượt 3 điểm
+  const P = [path[0]]; for (const q of path) { const l = P[P.length - 1]; if (hyp(q[0] - l[0], q[1] - l[1]) >= pitch * .35) P.push(q); }
+  if (P.length > 2) for (let k = 0; k < 2; k++) for (let i = 1; i < P.length - 1; i++) P[i] = [(P[i - 1][0] + P[i][0] * 2 + P[i + 1][0]) / 4, (P[i - 1][1] + P[i][1] * 2 + P[i + 1][1]) / 4];
+  const out = lineStroke(P.length > 1 ? P : [P[0], [P[0][0] + .01, P[0][1]]], { pitch, rows: Math.max(1, rows | 0) });
+  if (jitter > 0) { let s0 = seed >>> 0 || 1; const rng = () => { s0 = (Math.imul(s0, 1664525) + 1013904223) >>> 0; return s0 / 4294967296; };
+    out.forEach(q => { q.x += (rng() - .5) * pitch * jitter * .6; q.z += (rng() - .5) * pitch * jitter * .6; }); }
+  return out;
+}

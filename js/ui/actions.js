@@ -1,4 +1,5 @@
 // ui/actions.js — Thao tác trên cụm: khoá, xoá, nhân bản, xoay, reroll.
+import { growUnits, mergeUnits } from './transform.js';
 import { reeval, runGen } from '../app/generate.js';
 import { pushUndo, snap } from '../app/history.js';
 import { TAU, clamp, hyp, rad } from '../core/math.js';
@@ -30,6 +31,8 @@ export function act(a, arg) {
     })
   }
   else if (a === 'scale') { pushUndo(); cs.forEach(c => { if (!c.locked) c.kp = +clamp((c.kp || 1.05) * arg, 1, 1.6).toFixed(3) }) }
+  else if (a === 'merge') { mergeUnits(cs); return }
+  else if (a === 'grow') { growUnits(cs, arg); return }
   else if (a === 'rr') { reroll('clump'); return }
   else if (a === 'copy') { copySel(); return }
   reeval(true)

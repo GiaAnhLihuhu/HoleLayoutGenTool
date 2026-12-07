@@ -2,6 +2,25 @@
 
 Ghi lại mọi thay đổi trong thư mục này, mới nhất ở trên.
 
+## 2026-12-07 (8) — Nút scale kéo được, bút vẽ tự do
+
+- **Nút scale trên map**: chọn cụm → góc trên phải khung chọn có biểu tượng ⤢; nắm kéo ra / vào để phóng to / thu nhỏ (khung cam xem trước + hệ số ×), thả tay là áp dụng, số object tự tăng / giảm. Nút − / + và phím `-` / `=` vẫn dùng được.
+- **Bút rải → vẽ tự do**: giống tool Đường nhưng vẽ tay; object nối nhau dọc nét bút. Thông số: **Số hàng** (1 = một đường object) và **Độ lộn xộn** (0 = thẳng hàng theo nét). Nét được làm mượt (`freeStroke` trong `js/draw/tools.js`).
+- **Đường**: "Khép kín" mặc định là Không; bấm lại điểm đầu chỉ khép kín nét đang vẽ, nét sau trở về Không.
+
+## 2026-12-07 (7) — Gộp / phóng cụm, chọn kiểu Unity, bút rải theo nét, gỡ đè
+
+### Thêm
+- **Chọn như Unity**: Shift + bấm (hoặc kéo khung) = thêm vào chọn; Ctrl/Cmd + bấm (hoặc kéo khung) = bỏ khỏi chọn.
+- **Gộp cụm**: chọn nhiều cụm → nút Gộp cụm hoặc Ctrl/Cmd+G; các lớp giữ vị trí, thành một unit.
+- **Phóng to / thu nhỏ cụm** (nút − / + trong Cả cụm, phím `-` / `=`): khoảng cách giữ nguyên nên số object tự tăng / giảm (pattern viền theo tỉ lệ, pattern lấp diện tích theo bình phương; cụm vẽ tay thì phóng điểm điều khiển rồi vẽ lại; vòng mở màn nới bán kính từng vòng) (`js/ui/transform.js`).
+- **Bút rải theo nét**: vẽ một đường, object rải dọc đường bút, lệch ngang trong "Độ rộng dải"; ô **Số lượng** (0 = theo mật độ). Nét lưu seed nên vẽ lại / phóng to ra đúng hình (`brushPath` trong `js/draw/tools.js`).
+- **Kiểm tra đè theo collider thật** (`js/sim/overlap.js`): mỗi object là elip theo kích thước collider đo trong Unity (`data/shape-unity.json`, nạp cùng catalog). Thanh trạng thái hiện số cặp đè; hộp thoại Unity JSON có dòng "Đè nhau".
+- **Gỡ đè** (`js/ui/overlap-fix.js`): đẩy các object đè nhau ra cho vừa chạm; vòng mở màn đứng yên. Đã kiểm tra bằng `Physics.ComputePenetration` trong Unity trên level mẫu: cặp đè > 25 cm giảm từ **209 → 4**, đè sâu nhất từ 2,20 m → 0,44 m.
+
+### Sửa
+- Ctrl/Cmd+C khi đang sửa một object chỉ copy object đó; Ctrl/Cmd+V dán object tại con trỏ (gần cụm gốc thì vào cụm đó, xa thì thành cụm 1 object).
+
 ## 2026-12-07 (6) — Layout trống
 
 - Nút **Layout trống** (cạnh Mẫu): tạo layout không cụm nào, spawn ở (0,0), để vẽ tay hoặc thêm từ Thư viện mà không cần Gen (`js/app/blank.js`).
