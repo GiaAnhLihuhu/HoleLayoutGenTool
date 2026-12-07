@@ -1,7 +1,7 @@
 // ui/draw.js — Vẽ canvas: đất, biển, khu, slot, nhãn, ảnh object; fit khung nhìn; chú giải.
 import { DCOL, GCOL } from '../core/constants.js';
 import { $ } from '../core/dom.js';
-import { PI, TAU, clamp } from '../core/math.js';
+import { PI, TAU, clamp, rad } from '../core/math.js';
 import { FP, R, S } from '../core/state.js';
 import { regPoly } from '../gen/geom.js';
 import { BSCALE, bboxOf, hull, regionOf } from '../gen/layout-util.js';
@@ -109,7 +109,7 @@ export function drawMap(g, w, h, v, opt = {}) {
       /* Kích thước thật (collider Unity, elip sx × sz) để nhìn trên map khớp với kiểm tra đè; thiếu số đo thì dùng footprint theo size. */
       const oid = s.oid || roleItem(s.r, s.t); const [dx0, dz0] = oid ? dimsOf(oid) : [FP(s.t), FP(s.t)];
       const [x, y] = T(s.x, s.z); const rx = Math.max(1.2, dx0 / 2 * sc * TOL), ry = Math.max(1.2, dz0 / 2 * sc * TOL); const rr = Math.min(rx, ry), rM = Math.max(rx, ry);
-      const shp = (k = 0) => { g.beginPath(); g.ellipse(x, y, Math.max(.5, rx + k), Math.max(.5, ry + k), 0, 0, TAU) };
+      const yr = rad(s.ya || 0); const shp = (k = 0) => { g.beginPath(); g.ellipse(x, y, Math.max(.5, rx + k), Math.max(.5, ry + k), yr, 0, TAU) };
       if (/^G/.test(s.r)) { g.fillStyle = GCOL[s.r] || '#e5383b'; g.strokeStyle = '#1b1b1b'; g.lineWidth = Math.max(1, Math.min(2, sc * .18)) }
       else if (s.r === 'F') { g.fillStyle = dark ? '#55544f' : '#ece6d8'; g.strokeStyle = dark ? '#8a887e' : '#a59d89'; g.lineWidth = 1 }
       else { g.fillStyle = supCol(s.t); g.strokeStyle = dark ? '#24262b' : '#7d7768'; g.lineWidth = .8 }
@@ -117,7 +117,7 @@ export function drawMap(g, w, h, v, opt = {}) {
       let shown = false;
       if (rr >= 15 && oid && opt.img !== false) {
         const im = imgFor(oid); if (im) {
-          g.save(); shp(-1); g.clip(); g.fillStyle = '#fff'; g.fill(); g.drawImage(im, x - rM, y - rM, 2 * rM, 2 * rM); g.restore();
+          g.save(); shp(-1); g.clip(); g.fillStyle = '#fff'; g.fill(); g.translate(x, y); g.rotate(yr); g.drawImage(im, -rM, -rM, 2 * rM, 2 * rM); g.restore();
           g.strokeStyle = /^G/.test(s.r) ? GCOL[s.r] : s.r === 'F' ? '#a59d89' : '#6c6658'; g.lineWidth = 2.5; shp(-1); g.stroke(); shown = true
         }
       }

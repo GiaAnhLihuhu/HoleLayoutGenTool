@@ -9,7 +9,7 @@ import { act, selC } from './actions.js';
 import { copySel, pasteAt } from './clipboard.js';
 import { W2S, cv, draw } from './draw.js';
 import { bboxOf } from '../gen/layout-util.js';
-import { hitSlot, objC, objClear, objDelete, objHas, objList, objPick, roleItem } from './edit-object.js';
+import { hitSlot, objC, objClear, objDelete, objHas, objList, objPick, roleItem, yawClumps, yawObjs } from './edit-object.js';
 import { renderInsp } from './inspector.js';
 import { closeMenu, openMenu } from './menu.js';
 import { addItemAt } from './palette.js';
@@ -153,6 +153,7 @@ export function init() {
     if (k === 'Escape') { closeMenu(); $('#modal').hidden = true; return }
     if (k === 'g' || k === 'G') { genSoon(); return }
     if ('ZDUTK'.includes(k.toUpperCase()) && k.length === 1 && !['q', 'e', 'l', 'p', 'r', 'v'].includes(k.toLowerCase())) { const L = k.toUpperCase(); if (L in S.lay) { S.lay[L] ^= 1; renderRight(); draw(); return } }
+    if ((k === 'q' || k === 'Q' || k === 'e' || k === 'E') && (S.obj || e.shiftKey)) { const d = (k.toLowerCase() === 'q' ? -1 : 1) * (S.obj && e.shiftKey ? 90 : 15); if (S.obj) yawObjs({ d }); else if (S.sel.size) { pushUndo(); yawClumps(S.L.clumps.filter(c => S.sel.has(c.id) && !c.locked), { d }); reeval(true) } return }
     if (k === 'q' || k === 'Q') act('rot', S.L && ['city', 'frame', 'avenue'].includes(S.L.tpl) ? 45 : 15);
     else if (k === 'e' || k === 'E') act('rot', S.L && ['city', 'frame', 'avenue'].includes(S.L.tpl) ? -45 : -15);
     else if (k === '[') act('scale', 1 / 1.08); else if (k === ']') act('scale', 1.08);

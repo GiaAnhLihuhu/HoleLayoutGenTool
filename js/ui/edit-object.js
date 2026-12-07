@@ -38,7 +38,7 @@ export function objClear() { S.obj = null; S.objs = null; }
 export function objDelete() {
   const ls = objList(); if (!ls.length) return; pushUndo();
   const by = new Map(); ls.forEach(({ c, i }) => { if (!by.has(c)) by.set(c, []); by.get(c).push(i); });
-  for (const [c, is] of by) { is.sort((a, b) => b - a).forEach(i => ['pts', 'sr', 'st', 'sl', 'sid'].forEach(k => c[k] && c[k].splice(i, 1))); c.n = c.pts.length; c.ver++; if (!c.n) S.L.clumps = S.L.clumps.filter(o => o !== c); }
+  for (const [c, is] of by) { is.sort((a, b) => b - a).forEach(i => ['pts', 'sr', 'st', 'sl', 'sid', 'sya'].forEach(k => c[k] && c[k].splice(i, 1))); c.n = c.pts.length; c.ver++; if (!c.n) S.L.clumps = S.L.clumps.filter(o => o !== c); }
   objClear(); reeval(true);
 }
 /** Áp một thay đổi lên mọi object đang chọn. fn(c, i). */
@@ -52,12 +52,23 @@ export function setStack(c, i, m) {
   m = Math.max(1, Math.min(8, m | 0)); const g = stackIdx(c, i); c.sl = c.sl || c.pts.map(() => 0);
   if (m > g.length) {
     const top = g.reduce((a, j) => (c.sl[j] || 0) >= (c.sl[a] || 0) ? j : a, g[0]); let lv = (c.sl[top] || 0);
-    for (let k = g.length; k < m; k++) { c.pts.push(c.pts[top].slice()); c.sr.push(c.sr[top]); c.st.push(c.st[top]); c.sl.push(++lv); c.sid.push(c.sid[top] ?? null); }
+    for (let k = g.length; k < m; k++) { c.pts.push(c.pts[top].slice()); c.sr.push(c.sr[top]); c.st.push(c.st[top]); c.sl.push(++lv); c.sid.push(c.sid[top] ?? null); if (c.sya) c.sya.push(c.sya[top] || 0); }
   } else if (m < g.length) {
     const rm = g.filter(j => j !== i).sort((a, b) => (c.sl[b] || 0) - (c.sl[a] || 0)).slice(0, g.length - m).sort((a, b) => b - a);
-    rm.forEach(j => { ['pts', 'sr', 'st', 'sl', 'sid'].forEach(k => c[k] && c[k].splice(j, 1)); if (j < i) i--; });
+    rm.forEach(j => { ['pts', 'sr', 'st', 'sl', 'sid', 'sya'].forEach(k => c[k] && c[k].splice(j, 1)); if (j < i) i--; });
     // đánh lại tầng 0..m-1 theo thứ tự cũ
     stackIdx(c, i).sort((a, b) => (c.sl[a] || 0) - (c.sl[b] || 0)).forEach((j, k) => { c.sl[j] = k; });
   }
   c.n = c.pts.length; c.ver = (c.ver || 0) + 1; c._k = null; return i;
 }
+
+/* Hướng object (độ, như rotation Y trong Unity, chiều kim đồng hồ nhìn từ trên). Hướng của một object = oya (chung cả lớp) + sya[i] (riêng). */
+export const norm360 = a => +(((a % 360) + 360) % 360).toFixed(1);
+export const yawOf = (c, i) => norm360((c.oya || 0) + (c.sya?.[i] || 0));
+/** Xoay hướng object của cả lớp/cụm: v = { d: độ cộng thêm } hoặc { set: độ }. Không tự pushUndo. */
+export function yawClumps(cs, v) { cs.forEach(c => { c.oya = norm360(v.set != null ? v.set : (c.oya || 0) + v.d); c.ver = (c.ver || 0) + 1; c._k = null; }); }
+/** Xoay hướng các object đang chọn (tự pushUndo + reeval). */
+export function yawObjs(v) { objEach((c, j) => { c.sya = c.sya || c.pts.map(() => 0); const t = v.set != null ? v.set : yawOf(c, j) + v.d; c.sya[j] = norm360(t - (c.oya || 0)); }); }
+/** Hàng nút xoay hướng dùng chung trong inspector. */
+export const yawRow = (cur, tip, sc = 'o') => `<div class="row yawRow" data-ys="${sc}" style="margin-top:6px;align-items:center" data-tip="${tip}"><span class="sm" style="color:var(--ink)">Hướng object${cur != null ? ' <b>' + cur + '°</b>' : ''}</span><button data-yw="-15" aria-label="Xoay trái 15 độ">↺ 15°</button><button data-yw="15" aria-label="Xoay phải 15 độ">↻ 15°</button><button data-yw="90" aria-label="Xoay phải 90 độ">↻ 90°</button><button data-yw="=0" aria-label="Về 0 độ">0°</button></div>`;
+export const bindYaw = (el, fn, sc = 'o') => el.querySelectorAll(`.yawRow[data-ys="${sc}"] [data-yw]`).forEach(b => b.onclick = () => { const v = b.dataset.yw; fn(v[0] === '=' ? { set: +v.slice(1) } : { d: +v }); });

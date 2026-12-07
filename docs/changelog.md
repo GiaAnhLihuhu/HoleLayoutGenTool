@@ -211,3 +211,15 @@ Chạy bộ kiểm tra bất biến (`tests/sync-invariants.js`) qua 25 thao tá
 - Giờ map vẽ mỗi object bằng elip theo kích thước collider thật (`data/shape-unity.json`, cùng hệ số TOL với kiểm tra đè); thiếu số đo thì dùng footprint như cũ. Object đè nhau trên map giờ nhìn thấy đúng như khi vào Unity.
 - Cặp lấn nhau dưới 5 cm (`MIN_DEPTH`) coi là vừa chạm, không tính đè (sample: 47/320 cặp thuộc loại này).
 - Files: `js/ui/draw.js`, `js/sim/overlap.js`.
+
+## 2026-12-08 (28) — Hướng object: xoay cụm / xoay object, Gỡ đè có xoay
+- **Dữ liệu**: mỗi object có hướng `ya` (độ, như rotation Y trong Unity, chiều kim đồng hồ nhìn từ trên) = `c.oya` (chung cả lớp) + `c.sya[i]` (riêng, cụm custom). Xuất Unity ghi `rotation.y` (trừ góc xoay xuất map). Map vẽ elip + ảnh xoay theo hướng; kiểm tra đè tính elip đã xoay (`reach`, `needAlong` trong `js/sim/overlap.js`).
+- **Xoay cụm**: Q / E và tay cầm xoay giờ quay cả hướng object theo cụm (như xoay parent). Shift+Q / Shift+E hoặc hàng nút "Hướng object" (↺15° ↻15° ↻90° 0°) chỉ xoay hướng object, vị trí giữ nguyên — có ở inspector cụm và khi chọn nhiều cụm.
+- **Xoay object**: khi sửa object (bấm đúp), hàng "Hướng object" hiện góc hiện tại; Q / E xoay ±15°, Shift+Q/E ±90°. Chọn nhiều object thì xoay tất cả tại chỗ.
+- **Gỡ đè** thêm bước 0 trước khi giãn/dời: object dài (tỉ lệ ≥ 1.35, vd chuối) đang đè thì thử xoay cả lớp (45/90/135°), rồi xoay riêng từng object (bước 15°), giữ hướng ít lấn nhất. Đo: 119→13, 189→102, 273→221 cặp; cụm dời TB 0.1–0.6 m. Phần còn lại chủ yếu là lớp Gen xếp quá dày (vd fort Apple_Whole_3 cần giãn ×1.5 > giới hạn ×1.2).
+- Files: `js/gen/patterns.js`, `js/sim/overlap.js`, `js/ui/edit-object.js`, `js/ui/draw-mode.js`, `js/io/unity-level.js`, `js/ui/draw.js`, `js/ui/actions.js`, `js/ui/inspector.js`, `js/ui/canvas-input.js`, `js/ui/overlap-fix.js`.
+
+## 2026-12-08 (29) — Đổi object ở All objects / Goal → đổi hết object đó trên map
+- Trước: chỉ object theo vai trò đổi theo; object đặt riêng (đổi object từng điểm, object của lớp/vòng mở màn, xen tier, mục vẽ) vẫn giữ ID cũ.
+- Giờ `replaceObjId` đổi mọi chỗ chỉ thẳng tới ID cũ sang ID mới (kèm size), toast báo số object riêng đã đổi. Filler dùng object đó cũng theo luôn. Undo được.
+- Files: `js/ui/picker.js`.

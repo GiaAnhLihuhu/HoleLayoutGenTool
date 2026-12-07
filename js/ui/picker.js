@@ -70,6 +70,22 @@ export function setGoal(i, id) {
   store.set('brief', b); renderBrief(); reeval(true)
 }
 export function closePicker() { const d = $('#pick'); if (d) d.remove(); const pl = $('#pal'); if (pl) pl.remove(); if (pk) { removeEventListener('pointerdown', pk); pk = null } hideTip() }
+/** Đổi mọi chỗ trên map đang chỉ thẳng tới object oldId (object riêng, object của lớp/vòng, xen tier, mục vẽ) sang newId, size t.
+ *  Object theo vai trò thì tự đổi vì vai trò trỏ về dòng brief. Trả số object đã đổi. */
+export function replaceObjId(oldId, newId, t) {
+  if (!S.L) return 0; let n = 0;
+  for (const k of S.L.clumps) {
+    let hit = false;
+    if (k.sid) k.sid.forEach((v, j) => { if (v === oldId) { k.sid[j] = newId; if (k.st) k.st[j] = t; n++; hit = true; } });
+    if (k.objId === oldId) { k.objId = newId; k.tier = t; n += k.n | 0; hit = true; }
+    (k.rings || []).forEach(g => { if (g.id === oldId) { g.id = newId; g.t = t; n += g.n | 0; hit = true; } });
+    if (k.interId === oldId) { k.interId = newId; hit = true; }
+    if (k.draw?.items) k.draw.items.forEach(it => { if (it.key === 'id:' + oldId) it.key = 'id:' + newId; });
+    if (hit) { k.ver = (k.ver || 0) + 1; k._k = null; }
+  }
+  if (S.draw?.items) S.draw.items.forEach(it => { if (it.key === 'id:' + oldId) it.key = 'id:' + newId; });
+  return n;
+}
 export function pickItem(key, id) {
   const b = S.brief; const i = +key.slice(1); const o = (key[0] === 'g' ? b.goals : b.sup)[i]; const c = S.byId.get(id); if (!c) return;
   if (key[0] === 's' && id !== o.id && b.sup.some(x => x.id === id)) { toast(id + ' đã có trong All objects. Sửa SL ở dòng đó thay vì thêm dòng trùng.'); return }
@@ -77,6 +93,8 @@ export function pickItem(key, id) {
   const old = o.size; const oldId = o.id; o.id = id; o.size = c.pts;
   // Goal và dòng All objects cùng ID là một: đổi bên này thì bên kia đổi theo.
   if (oldId && key[0] === 's' && o.goal) b.goals.concat(b.sup).forEach(x => { if (x.id === oldId) { x.id = id; x.size = c.pts; } }); const role = (key[0] === 'g' ? 'G' : 'S') + (i + 1);
+  const nRep = oldId && oldId !== id ? replaceObjId(oldId, id, c.pts) : 0;
+  if (nRep) toast(`Đã đổi ${nRep} object ${oldId} đang đặt riêng trên map sang ${id}.`);
   if (S.L && old !== c.pts) {
     S.L.clumps.forEach(k => { if (k.role === role) k.tier = c.pts; if (k.wrap && k.wrap.role === role) k.wrap.t = c.pts; if (k.alt && k.alt.role === role) k.alt.t = c.pts; (k.rings || []).forEach(g => { if (g.role === role) g.t = c.pts }) });
     toast(`${role} đổi size ${old} → ${c.pts}. Các cụm ${role} đã cập nhật; nên Gen lại để bố cục chuẩn.`)

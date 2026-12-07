@@ -27,7 +27,7 @@ export function act(a, arg) {
     pushUndo(); const g = {}; cs.forEach(c => { const k = c.uid != null && c.uid >= 0 ? c.uid : 'c' + c.id; (g[k] = g[k] || []).push(c) });
     Object.values(g).forEach(m => {
       if (m.some(c => c.locked || c.kind === 'open')) return; const cx = m.reduce((a, c) => a + c.cx, 0) / m.length, cz = m.reduce((a, c) => a + c.cz, 0) / m.length; const r = rad(arg), ca = Math.cos(r), sa = Math.sin(r);
-      m.forEach(c => { const x = c.cx - cx, z = c.cz - cz; c.cx = +(cx + x * ca - z * sa).toFixed(2); c.cz = +(cz + x * sa + z * ca).toFixed(2); c.rot = ((c.rot || 0) + arg + 360) % 360 })
+      m.forEach(c => { const x = c.cx - cx, z = c.cz - cz; c.cx = +(cx + x * ca - z * sa).toFixed(2); c.cz = +(cz + x * sa + z * ca).toFixed(2); c.rot = ((c.rot || 0) + arg + 360) % 360; c.oya = (((c.oya || 0) - arg) % 360 + 360) % 360 })   // object quay theo cụm (như xoay parent trong Unity)
     })
   }
   else if (a === 'scale') { pushUndo(); cs.forEach(c => { if (!c.locked) c.kp = +clamp((c.kp || 1.05) * arg, 1, 1.6).toFixed(3) }) }

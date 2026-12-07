@@ -59,7 +59,7 @@ export function unityLevel(opt = {}) {
       const [x, z] = T(s.x, s.z);
       const y = s.l ? s.l * (S.byId.get(id).h || 1) : 0;
       if (s.l) report.stacked++;
-      props.push({ propUniqueID: id, position: v3(x, y, z), rotation: v3(0, 0, 0) });
+      props.push({ propUniqueID: id, position: v3(x, y, z), rotation: v3(0, +((((s.ya || 0) - rot) % 360 + 360) % 360).toFixed(1), 0) });
     }
   }
   const specialProps = L.clumps.filter(c => c.kind === 'bomb').map(c => {

@@ -185,7 +185,7 @@ function erase(x, z) {
     const ss = slotsOf(c); const hit = ss.filter(s => hyp(s.x - x, s.z - z) < r);
     if (!hit.length) continue;
     customize(c); const del = new Set(hit.map(s => s.i));
-    ['pts', 'sr', 'st', 'sl', 'sid'].forEach(f => { if (c[f]) c[f] = c[f].filter((_, i) => !del.has(i)); });
+    ['pts', 'sr', 'st', 'sl', 'sid', 'sya'].forEach(f => { if (c[f]) c[f] = c[f].filter((_, i) => !del.has(i)); });
     c.n = c.pts.length; c.ver = (c.ver || 0) + 1; c._k = null;
     if (!c.n) S.L.clumps = S.L.clumps.filter(o => o !== c);
   }

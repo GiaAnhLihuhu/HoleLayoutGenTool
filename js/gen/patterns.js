@@ -100,7 +100,7 @@ export const PAT = {
   star(n, p) { const P = starPoly(1, .45); const L = polyLen(P, true); return sampleP(scaleP(P, n * p / L), n, true) },
   heart(n, p) { const P = heartPoly(); const L = polyLen(P, true); return sampleP(scaleP(P, n * p / L), n, true) },
   tower(n) { return Array.from({ length: n }, (_, i) => ({ x: 0, z: 0, l: i })) },
-  poly(n, p, c) { return (c.pts || []).map(([x, z], i) => ({ x, z, t: c.st ? c.st[i] : undefined, r: c.sr ? c.sr[i] : undefined, l: c.sl ? c.sl[i] : 0, oid: c.sid ? c.sid[i] : null })) },
+  poly(n, p, c) { return (c.pts || []).map(([x, z], i) => ({ x, z, t: c.st ? c.st[i] : undefined, r: c.sr ? c.sr[i] : undefined, l: c.sl ? c.sl[i] : 0, oid: c.sid ? c.sid[i] : null, ya: c.sya ? c.sya[i] || 0 : 0 })) },
   bomb() { return [{ x: 0, z: 0 }] }, haz() { return [{ x: 0, z: 0 }] },
   ringR(n, p, c) { if (n === 1 && !c.r) return [{ x: 0, z: 0 }]; const r = c.r || Math.max(p * .8, n * p / TAU); return circ(r, n, c.a0 || 0) },
   polyR(n, p, c) { const r = c.r || Math.max(p, n * p / 6); return sampleP(regPoly(c.m || 8, r * 1.04, c.a0 ?? PI / 8), n, true) },
@@ -182,7 +182,7 @@ export function chooseWrap(c, t, shape, avail, want) {
   return best;
 }
 export const shapeKey = c => [c.ver || 0, c.pat, c.n, c.tier, c.kp, c.role, c.r, c.m, c.hx, c.hz, c.k, c.a0, c.kp2, c.cols, c.mode, c.altN, (c.ops || []).join(), JSON.stringify(c.wrap || 0), JSON.stringify(c.alt || 0), c.rings ? JSON.stringify(c.rings) : '', c.shape || '', c.pts ? c.pts.length + ':' + (c.pts[0] || []).join() : '', c.interId || '', interSrc(c) || '', c.objId || '', S.fpKey].join('|');
-export const keyOf = c => shapeKey(c) + '|' + c.rot + '|' + c.cx + '|' + c.cz;
+export const keyOf = c => shapeKey(c) + '|' + c.rot + '|' + c.cx + '|' + c.cz + '|' + (c.oya || 0);
 /** Xen tier (V5): slot lẻ dùng object NHỎ HƠN một size, không thu nhỏ chính object của cụm.
  *  Nguồn object: c.interId (người dùng đã chọn từ catalog) → support trong brief đúng size nhỏ hơn (trả về vai trò 'S{k}').
  *  Không có nguồn nào thì toán tử không có tác dụng (ui/ops.js hỏi người dùng trước khi bật). */
@@ -202,7 +202,8 @@ export function slotsOf(c) {
     let t = q.t || (q.a ? (c.alt?.t || c.tier) : c.tier); let r = q.r || (q.a ? (c.alt?.role || 'F') : c.role); let oid = q.oid || (q.a ? null : c.objId) || null;
     if (isrc && !q.t && !q.a && !q.oid && i % 2) { t = c.tier - 1; if (isrc.startsWith('id:')) oid = isrc.slice(3); else r = isrc }
     rr = Math.max(rr, hyp(q.x, q.z) + FP(t) / 2);
-    return { x: c.cx + q.x * cr - q.z * sr, z: c.cz + q.x * sr + q.z * cr, t, r, l: q.l || 0, oid, i }
+    // ya: hướng object (độ, quay quanh trục Y như Unity, chiều kim đồng hồ nhìn từ trên) = hướng chung của cụm (oya) + hướng riêng (sya)
+    return { x: c.cx + q.x * cr - q.z * sr, z: c.cz + q.x * sr + q.z * cr, t, r, l: q.l || 0, oid, i, ya: (((c.oya || 0) + (q.ya || 0)) % 360 + 360) % 360 }
   });
   c._s = out; c._k = k; c._r = Math.max(rr, .6); c._rk = shapeKey(c); return out;
 }
