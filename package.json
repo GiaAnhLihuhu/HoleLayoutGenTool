@@ -1,0 +1,14 @@
+{
+  "name": "hole-layout-tool",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes http-server . -p 8080 -c-1",
+    "lint": "eslint js",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0"
+  }
+}

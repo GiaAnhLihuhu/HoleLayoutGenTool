@@ -1,0 +1,20 @@
+/* VOICE: a level designer's workbench — calm, dense, exact.
+   IDEA: a cartographer's sand table: the map is the picture, panels are the drafting tools.
+   PICTURE: the live 2D map (sea, land tiles, districts, clumps) fills the centre.
+   COLOUR and TYPE: paper white / ink, indigo accent, map sand + sea; goal colours fixed G1 red, G2 orange, G3 green, G4 blue. Be Vietnam Pro.
+   LAYOUT: left brief + settings, centre canvas, right score / growth / checks / inspector; stacks under 1000px. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#14171c);--pn:light-dark(#ffffff,#1d2128);--ink:light-dark(#1b1f27,#e8e9ec);--mu:light-dark(#646a76,#9aa1ad);--ln:light-dark(#e2ded5,#2e333c);--ac:light-dark(#3341c4,#8f9bff);--acb:light-dark(#eceefc,#262b4a);--red:#d62f2f;--yel:#d39200;--ok:#2a9d47}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--ln);background:var(--pn);border-radius:8px;padding:7px 11px;min-height:36px}
+button:hover{border-color:var(--ac)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button.on{background:var(--acb);border-color:var(--ac);color:var(--ac);font-weight:600}
+input,select,textarea{background:var(--bg);border:1px solid var(--ln);border-radius:7px;padding:6px 8px;min-height:34px;width:100%}
+input[type=checkbox]{width:auto;min-height:0}
+.mu{color:var(--mu)}.sm{font-size:12.5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

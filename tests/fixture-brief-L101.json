@@ -1,0 +1,95 @@
+{
+ "brief": {
+  "level": 101,
+  "pack": "P11",
+  "theme": "Fruits",
+  "phase": "Act 2",
+  "tag": "Normal",
+  "threat": "Medium",
+  "tNeed": 95,
+  "timer": 120,
+  "maxHole": 7,
+  "reqHole": 6,
+  "goals": [
+   {
+    "id": "Cherry_Red",
+    "n": 40,
+    "sheet": 1,
+    "pat": "ring",
+    "size": 1
+   },
+   {
+    "id": "Lemon",
+    "n": 24,
+    "sheet": 3,
+    "pat": "rows",
+    "size": 3
+   },
+   {
+    "id": "Mango_Red",
+    "n": 12,
+    "sheet": 4,
+    "pat": "tri",
+    "size": 4
+   },
+   {
+    "id": "Pineapple",
+    "n": 4,
+    "sheet": 6,
+    "pat": "spread",
+    "size": 6
+   }
+  ],
+  "sup": [
+   {
+    "id": "Apricot",
+    "n": 220,
+    "sheet": 1,
+    "size": 1
+   },
+   {
+    "id": "Apple_Whole_3",
+    "n": 120,
+    "sheet": 2,
+    "size": 2
+   },
+   {
+    "id": "Mandarin_Peeled",
+    "n": 70,
+    "sheet": 3,
+    "size": 3
+   },
+   {
+    "id": "Banana_3",
+    "n": 40,
+    "sheet": 4,
+    "size": 4
+   },
+   {
+    "id": "Cantaloupe_Half",
+    "n": 20,
+    "sheet": 5,
+    "size": 5
+   }
+  ],
+  "bomb": {
+   "L": 1,
+   "M": 1,
+   "S": 2
+  },
+  "kill": {
+   "L": 6,
+   "M": 4,
+   "S": 2
+  },
+  "place": {
+   "S": 33,
+   "M": 50,
+   "L": 70
+  },
+  "shapes": "Round, Compact",
+  "haz": "",
+  "near": "Goal 3 sát bomb M",
+  "notes": "Brief mẫu để thử tool"
+ }
+}

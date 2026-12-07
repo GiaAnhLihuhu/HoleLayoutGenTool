@@ -1,0 +1,44 @@
+// ui/picker.js — Bảng chọn object có ảnh (thumbnail lấy từ img/cNN.json).
+import { reeval } from '../app/generate.js';
+import { pushUndo } from '../app/history.js';
+import { $, esc } from '../core/dom.js';
+import { clamp } from '../core/math.js';
+import { S } from '../core/state.js';
+import { store } from '../core/store.js';
+import { renderBrief } from './brief-form.js';
+import { toast } from './toast.js';
+import { hideTip } from './tooltip.js';
+
+export const chunks=new Map();
+export function chunk(i){if(!chunks.has(i))chunks.set(i,fetch(`img/c${String(i).padStart(2,'0')}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]));return chunks.get(i)}
+export function fillThumbs(root){root.querySelectorAll('[data-img]').forEach(el=>{const v=el.dataset.img;if(!v)return;const[ic,ip]=v.split(':').map(Number);
+  chunk(ic).then(a=>{const b64=a[ip];if(b64&&/^[A-Za-z0-9+/=]+$/.test(b64))el.style.backgroundImage=`url(data:image/webp;base64,${b64})`})})}
+export let pk=null;
+export function objPicker(o){closePicker();const b=S.brief||{};const cur=S.byId.get(o.cur);const pref=store.get('pick',{big:false,th:72});
+  const d=document.createElement('div');d.id='pick';d.setAttribute('role','dialog');d.setAttribute('aria-label','Chọn object');if(pref.big)d.classList.add('big');d.style.setProperty('--th',pref.th+'px');
+  d.innerHTML=`<div class="hd"><b>${esc(o.title||'Chọn object')}</b><input id="pkQ" placeholder="Tìm ID…" aria-label="Tìm ID" data-tip="Gõ một phần ID, ví dụ apple, cherry.">
+    <select id="pkT" aria-label="Theme" data-tip="Lọc theo theme. Mặc định là theme của level."><option value="">Mọi theme</option>${S.themes.map(t=>`<option ${t===b.theme?'selected':''}>${esc(t)}</option>`).join('')}</select>
+    <select id="pkS" aria-label="Size" data-tip="Lọc theo size. Mặc định giữ size của object đang chọn."><option value="">Mọi size</option>${Array.from({length:11},(_,i)=>`<option value="${i+1}" ${(o.size||cur?.pts)===i+1?'selected':''}>Size ${i+1}</option>`).join('')}</select>
+    <input id="pkZ" type="range" min="48" max="160" step="8" value="${pref.th}" aria-label="Cỡ ảnh" data-tip="Kéo để đổi cỡ ảnh. Tool nhớ cỡ bạn chọn.">
+    <button id="pkB" style="min-height:32px;padding:0 9px" data-tip="Phóng to bảng chọn gần full màn hình / thu nhỏ lại.">${pref.big?'Thu nhỏ':'Phóng to'}</button><button id="pkX" aria-label="Đóng" style="min-height:32px;padding:0 9px">×</button></div>
+    <div class="gr" id="pkG"></div><div class="ft" id="pkF"></div>`;
+  document.body.append(d);if(!pref.big){const r=(o.anchor||d).getBoundingClientRect();const W=Math.min(580,innerWidth-16),H=Math.min(620,innerHeight*.86);
+    d.style.left=clamp(o.anchor?r.left:(innerWidth-W)/2,8,innerWidth-W-8)+'px';d.style.top=clamp(o.anchor?(r.bottom+6+H<innerHeight?r.bottom+6:r.top-H-6):(innerHeight-H)/2,8,innerHeight-H-8)+'px'}
+  const draw=()=>{const q=$('#pkQ').value.trim().toLowerCase(),t=$('#pkT').value,z=+$('#pkS').value||0;const lim=d.classList.contains('big')?300:120;
+    let a=S.cat.filter(c=>(!t||c.theme===t)&&(!z||c.pts===z)&&(!q||c.id.toLowerCase().includes(q)));const n=a.length;
+    a.sort((x,y)=>(x.theme===b.theme?0:1)-(y.theme===b.theme?0:1)||x.pts-y.pts||y.lv-x.lv||x.id.localeCompare(y.id));a=a.slice(0,lim);
+    $('#pkG').innerHTML=a.length?a.map(c=>`<button data-id="${esc(c.id)}" class="${cur&&c.id===cur.id?'on':''}" data-tip="${esc(c.id)} · ${esc(c.theme)} · size ${c.pts} · màu ${esc(c.col)}"><span class="th" data-img="${c.ic>=0?c.ic+':'+c.ip:''}"></span><span>${esc(c.id)}</span><span class="mu">size ${c.pts} · ${esc(c.theme)}</span></button>`).join(''):'<p class="mu sm" style="grid-column:1/-1">Không có object khớp bộ lọc.</p>';
+    $('#pkF').textContent=n>lim?`${n} kết quả, hiện ${lim} đầu tiên. Gõ thêm để lọc.`:`${n} kết quả`;fillThumbs($('#pkG'));
+    $('#pkG').querySelectorAll('button').forEach(x=>x.onclick=()=>{o.onPick(x.dataset.id);closePicker()})};
+  $('#pkQ').oninput=draw;$('#pkT').onchange=draw;$('#pkS').onchange=draw;$('#pkX').onclick=closePicker;
+  $('#pkZ').oninput=()=>{pref.th=+$('#pkZ').value;d.style.setProperty('--th',pref.th+'px');store.set('pick',pref)};
+  $('#pkB').onclick=()=>{pref.big=!pref.big;store.set('pick',pref);const a=o.anchor;closePicker();objPicker(o)};draw();$('#pkQ').focus();
+  pk=e=>{if(!d.contains(e.target)&&!(o.anchor&&o.anchor.contains(e.target)))closePicker()};setTimeout(()=>addEventListener('pointerdown',pk),0)}
+export function openPicker(btn){if(!btn)return;const key=btn.dataset.pick;const b=S.brief;const o=(key[0]==='g'?b.goals:b.sup)[+key.slice(1)];const role=(key[0]==='g'?'G':'S')+(+key.slice(1)+1);
+  objPicker({anchor:btn,cur:o.id,title:'Chọn object cho '+role,onPick:id=>pickItem(key,id)})}
+export function closePicker(){const d=$('#pick');if(d)d.remove();const pl=$('#pal');if(pl)pl.remove();if(pk){removeEventListener('pointerdown',pk);pk=null}hideTip()}
+export function pickItem(key,id){const b=S.brief;const i=+key.slice(1);const o=(key[0]==='g'?b.goals:b.sup)[i];const c=S.byId.get(id);if(!c)return;
+  const old=o.size;o.id=id;o.size=c.pts;const role=(key[0]==='g'?'G':'S')+(i+1);
+  if(S.L&&old!==c.pts){pushUndo();S.L.clumps.forEach(k=>{if(k.role===role)k.tier=c.pts;if(k.wrap&&k.wrap.role===role)k.wrap.t=c.pts;if(k.alt&&k.alt.role===role)k.alt.t=c.pts;(k.rings||[]).forEach(g=>{if(g.role===role)g.t=c.pts})});
+    toast(`${role} đổi size ${old} → ${c.pts}. Các cụm ${role} đã cập nhật; nên Gen lại để bố cục chuẩn.`)}
+  store.set('brief',b);renderBrief();reeval(true)}

@@ -1,0 +1,32 @@
+// main.js — Điểm vào: gắn sự kiện, nạp catalog, khôi phục brief đã lưu.
+import { runGen } from './app/generate.js';
+import { $ } from './core/dom.js';
+import { S } from './core/state.js';
+import { store } from './core/store.js';
+import { SAMPLE, loadText } from './data/brief-parse.js';
+import { loadCatalog } from './data/catalog.js';
+import { radOf, slotsOf } from './gen/patterns.js';
+import { layoutJSON } from './io/export.js';
+import { openJSON } from './io/import-json.js';
+import { act, reroll } from './ui/actions.js';
+import { setBrief } from './ui/brief-form.js';
+import { copySel, pasteAt } from './ui/clipboard.js';
+import { renderLegend, resize } from './ui/draw.js';
+import { hitSlot } from './ui/edit-object.js';
+import { drawGrowth } from './ui/growth-chart.js';
+import { addItem } from './ui/palette.js';
+import { renderRight } from './ui/right-panel.js';
+import { syncAdv } from './ui/settings.js';
+import { init as initAll } from './init.js';
+
+initAll();
+window.__hlt={S,slotsOf,radOf,runGen,copySel:()=>copySel(),pasteAt:(x,z)=>pasteAt(x,z),hitSlot:(x,z)=>hitSlot(x,z),layoutJSON:()=>layoutJSON(),openJSON:t=>openJSON(t),reroll:x=>reroll(x),act:(a,b)=>act(a,b),addItem:v=>addItem(v)};
+new ResizeObserver(resize).observe($('#stage'));
+const gro=new ResizeObserver(()=>drawGrowth());
+gro.observe($('#gFig'));
+S.stage=store.get('stage',S.stage);
+Object.assign(S.ground,store.get('ground',{}));
+syncAdv();
+renderLegend();
+renderRight();
+loadCatalog().then(()=>{const b=store.get('brief',null);if(b)b.goals.concat(b.sup).forEach(o=>{if(o.sheet==null)o.sheet=o.size||0});S.isSample=store.get('isSample',false);if(b){setBrief(b)}else{S.isSample=true;loadText(SAMPLE)}runGen(S.cfg.seed)});

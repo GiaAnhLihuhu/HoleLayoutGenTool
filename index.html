@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hole Layout Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/header.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/canvas.css">
+<link rel="stylesheet" href="css/panels.css">
+<link rel="stylesheet" href="css/modal.css">
+</head>
+<body>
+<header>
+  <h1>Hole Layout Tool</h1>
+  <nav class="tabs" aria-label="Chức năng">
+    <button class="on">① Layout</button>
+    <button disabled title="Chức năng 2, chưa build">② Fill Objects</button>
+    <button disabled title="Chưa build">③ Bulk &amp; Stats</button>
+  </nav>
+  <div id="status">Đang tải catalog…</div>
+  <button id="helpBtn" aria-label="Hướng dẫn">?</button>
+</header>
+
+<main>
+<aside id="left">
+  <h2>Brief level</h2>
+  <div class="row">
+    <button id="pasteBtn" data-tip="Copy dòng header + các dòng level trong tab V1 Plan (Google Sheet) rồi dán vào ô bên dưới.">Dán brief</button>
+    <input type="file" id="csvIn" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden><button id="csvLbl" style="display:inline-flex;gap:5px;align-items:center" data-tip="Mở file Excel (.xlsx) hoặc CSV xuất từ tab V1 Plan. Xem nút Cấu trúc file để biết cần những cột nào."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5v-8m0 0L4.8 5.7M8 2.5l3.2 3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Excel / CSV</button>
+    <button id="fmtBtn" style="display:inline-flex;gap:5px;align-items:center" data-tip="Xem file cần những cột gì, ví dụ từng cột, và tải file mẫu."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v4M8 4.9v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Cấu trúc file</button>
+    <button id="sampleBtn" data-tip="Nạp brief mẫu L101 (số liệu bịa, ID có thật) để thử tool.">Mẫu</button>
+  </div>
+  <div id="pasteBox" hidden style="margin-top:8px">
+    <textarea id="pasteTa" placeholder="Copy dòng header + dòng level trong tab V1 Plan rồi dán vào đây"></textarea>
+    <div class="row" style="margin-top:6px"><button class="pri" id="parseBtn">Đọc brief</button><button id="pasteClose">Đóng</button></div>
+  </div>
+  <div id="lvPick" class="row" hidden style="margin-top:8px"></div>
+  <div id="briefForm"></div>
+
+  <h2>Gen</h2>
+  <div class="g2">
+    <label data-tip="Chỗ hố bắt đầu so với map: giữa, mép, góc, lệch tâm. Khi xuất, spawn luôn được dời về (0,0,0).">Spawn<select id="cSpawn"></select></label>
+    <label data-tip="Bộ khung mốc landmark và hướng xoay chủ đạo của map (tam giác, tứ giác, trục chéo…). Auto chọn theo spawn và tránh trùng template của level trước.">Template<select id="cTpl"></select></label>
+    <label data-tip="Đặt các landmark đối xứng qua trục dọc (Trái–Phải) hoặc cả hai trục (4 góc).">Đối xứng<select id="cSym"><option value="off">Tắt</option><option value="lr">Trái–Phải</option><option value="q4">4 góc</option></select></label>
+    <label data-tip="Hình vòng đồ nhỏ bắt buộc bao quanh hố lúc bắt đầu. Goal size 1 có thể nằm ở vòng ngoài.">Vòng mở màn<select id="cOpen"></select></label>
+    <label data-tip="Cùng brief + cùng seed luôn ra cùng layout. Đổi seed để có phương án khác.">Seed<input id="cSeed" type="number" inputmode="numeric"></label>
+    <label data-tip="Số phương án sinh thử mỗi lần Gen. Tool bỏ phương án có lỗi đỏ, giữ phương án điểm S cao nhất. K lớn thì chậm hơn.">Ứng viên K<input id="cK" type="number" min="1" max="16"></label>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="genBtn" style="flex:1" data-tip="Sinh layout từ brief và cài đặt hiện tại (phím G).">Gen (G)</button><button id="diceBtn" data-tip="Chọn seed ngẫu nhiên rồi Gen lại.">Seed mới</button></div>
+  <p class="note">Sinh K ứng viên theo seed, loại ứng viên có lỗi đỏ, giữ điểm bố cục S cao nhất.</p>
+
+  <details>
+    <summary data-tip="Bảng nâng cấp hố trong Unity (HoleSizeUpgradeDatabase). Dùng để tính growth, bán kính hố và vòng mở màn.">Bảng stage hố ⚠ tạm</summary>
+    <p class="note">Mỗi dòng: <code>stage, Price, HoleRadius</code>. Điểm lên stage k = Price(k)/2. Đang là số tạm vì chưa đọc được <code>HoleSizeUpgradeDatabase</code>; dán số thật vào đây.</p>
+    <textarea id="stageTa" style="min-height:160px"></textarea>
+    <button id="stageApply" style="margin-top:6px">Áp dụng</button>
+  </details>
+  <details>
+    <summary data-tip="Thông số Unity dùng để dựng đất dưới map. Tool mô phỏng lại để báo map có bị tách đảo không.">GroundGenerator ⚠ default code</summary>
+    <div class="g2" style="margin-top:6px">
+      <label data-tip="Cạnh mỗi ô đất (m).">cellSize<input id="gCell" type="number"></label>
+      <label data-tip="Nới thêm quanh vùng có object trước khi chia ô (m).">boundOffset<input id="gBound" type="number"></label>
+      <label data-tip="Ô là đất nếu góc ô cách object gần nhất không quá khoảng này (m).">propInfluenceRadius<input id="gInfl" type="number"></label>
+      <label data-tip="Số ô biển vẽ thêm quanh đất.">seaMargin (ô)<input id="gSea" type="number"></label>
+    </div>
+  </details>
+</aside>
+
+<section id="center">
+  <div id="tb">
+    <button data-l="Z" data-tip="Zone tiến độ: tô màu theo tiến độ (xanh gần spawn → đỏ ở Finale), ghi % object của từng khu và zone bomb L/M/S (phím Z).">Zone</button>
+    <button data-l="D" data-tip="Tô nền và tên các khu tiến độ: Mở màn (sát hố) → Khu 1… → Finale (xa nhất). Khu chia theo khoảng cách từ spawn, mỗi khu một phần số object. Ghi goal nào ăn xong ở khu đó (phím D).">Khu</button>
+    <button data-l="A" data-tip="Lưới 9 vùng (A1…C3) trên outline map, dùng để kiểm tra goal có rải đều không.">Vùng</button>
+    <button data-l="G" data-tip="Tô % slot của goal đang chọn theo từng vùng. Đỏ = vùng giữ > 40% goal đó (dồn). Bấm vào một dòng goal ở bảng Rải goal bên phải để chọn goal.">Rải goal</button>
+    <button data-l="U" data-tip="Đất / biển như Unity sẽ dựng (ô 16 m, cầu nối cam) (phím U).">Ground</button>
+    <button data-l="T" data-tip="Điểm mốc landmark của template (phím T).">Mốc</button>
+    <button data-l="K" data-tip="Bảng ký hiệu ở góc map (phím K).">Ký hiệu</button>
+    <span class="sep"></span>
+    <div class="grp" role="group" aria-label="Thêm vào map"><span class="gl"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Thêm vào map</span>
+      <button id="palBtn" data-tip="Mở thư viện cụm / pattern / tower / bomb. Bấm một mục rồi bấm lên map để đặt, hoặc kéo thả mục đó vào map.">Thư viện…</button>
+      <button id="pasteMap" data-tip="Dán các cụm đã copy (Ctrl/Cmd+C) tại vị trí con trỏ chuột trên map. Phím tắt Ctrl/Cmd+V.">Dán</button></div>
+    <div class="grp" role="group" aria-label="Sinh lại"><span class="gl"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Sinh lại</span>
+      <button data-rr="level" data-tip="Sinh lại toàn bộ level với seed mới.">Cả level</button>
+      <button data-rr="clump" data-tip="Đổi combo của cụm đang chọn, giữ số lượng từng vai trò. Cụm đã sửa tay sẽ về dạng combo mới.">Cụm đang chọn</button>
+      <button data-rr="filler" data-tip="Sinh lại các cụm khâu (hàng rào, mũi khâu) lấp khe.">Cụm khâu</button></div>
+    <span class="sep"></span>
+    <button id="undoBtn" data-tip="Hoàn tác (Ctrl/Cmd+Z).">Undo</button>
+    <button id="redoBtn" data-tip="Làm lại (Ctrl/Cmd+Shift+Z).">Redo</button>
+    <button id="fitBtn" data-tip="Zoom để thấy toàn bộ map.">Vừa khung</button>
+    <span class="sep"></span>
+    <div class="grp" role="group" aria-label="Tải về">
+      <span class="gl"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Tải về</span>
+      <select id="expRot" aria-label="Xoay khi xuất" data-tip="Xoay toàn bộ layout khi xuất file (quanh spawn)."><option value="0">Xoay 0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
+      <button class="pri" id="expBtn" data-tip="Chốt layout: chạy lại toàn bộ check rồi tải L{level}_layout.json (chưa gắn object, dùng cho bước Fill)."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="expLbl">Layout JSON</span></button>
+      <button id="pngBtn" data-tip="Tải ảnh top-down L{level}_layout.png kèm ký hiệu và điểm."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Ảnh PNG</button>
+    </div>
+    <div class="grp" role="group" aria-label="Mở">
+      <button id="openBtn" data-tip="Mở lại file L…_layout.json đã tải để sửa tiếp (seed và mọi chỉnh tay giữ nguyên). Có thể kéo thả file vào map."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5v-8m0 0L4.8 5.7M8 2.5l3.2 3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Mở layout</button><input type="file" id="jsonIn" accept=".json" hidden>
+    </div>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="legend"></div>
+    <div id="empty"><div><b>Chưa có layout</b>Dán brief từ V1 Plan (hoặc bấm Mẫu), chọn spawn và template, rồi bấm Gen.</div></div>
+    <div id="menu" hidden></div>
+  </div>
+  <div id="sbar"><span id="sErr">—</span><span id="sInfo" class="mu"></span><span id="sSel" class="mu" style="margin-left:auto"></span></div>
+</section>
+
+<aside class="r" id="right">
+  <h2>Điểm bố cục</h2>
+  <div class="score"><span class="big" id="sBig">—</span><span class="mu sm" id="sNote">ngưỡng chấp nhận S ≥ 75</span></div>
+  <div class="bars" id="sBars"></div>
+  <h2>Growth (model engine)</h2>
+  <div class="fig" id="gFig"><svg id="gSvg" role="img" aria-label="Biểu đồ stage hố theo tiến độ"></svg></div>
+  <div class="kv sm" id="gKv" style="margin-top:8px"></div>
+  <h2 data-tip="Mỗi goal có mặt ở bao nhiêu vùng (trên 9), vùng nhiều nhất giữ bao nhiêu % goal đó. Bấm một dòng để tô lên map.">Rải goal</h2>
+  <div id="dispT" class="sm mu">—</div>
+  <h2>Checks</h2>
+  <div id="ckList" class="sm mu">Chưa gen.</div>
+  <h2>Cụm đang chọn</h2>
+  <div id="insp" class="sm mu">Click một cụm trên map.</div>
+</aside>
+</main>
+
+<div id="modal" hidden><div id="mBody"></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
