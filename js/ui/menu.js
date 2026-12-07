@@ -8,6 +8,7 @@ import { S } from '../core/state.js';
 import { comboName } from '../gen/combo-name.js';
 import { PAT } from '../gen/patterns.js';
 import { selC } from './actions.js';
+import { setOp } from './ops.js';
 import { W2S, cv } from './draw.js';
 import { roleSize } from './inspector.js';
 import { toast } from './toast.js';
@@ -19,6 +20,6 @@ export function openMenu(kind){const f=S.L&&S.L.clumps.find(c=>c.id===S.focusId&
   if(kind==='V')items=Object.keys(OPS).map(o=>[o,OPS[o],cs[0].ops.includes(o)]);
   m.innerHTML=`<div class="h">${{P:'Đổi pattern (giữ số slot, vai trò)',R:'Đổi vai trò',V:'Toán tử đa dạng'}[kind]}</div>`+items.map(([k,l,on])=>`<button data-k="${esc(k)}" class="${on?'on':''}">${esc(l)}</button>`).join('');
   const c=cs[0];const r=cv.getBoundingClientRect();const[sx,sy]=W2S(c.cx,c.cz,S.view,r.width,r.height);m.style.left=clamp(sx+20,4,r.width-190)+'px';m.style.top=clamp(sy-20,4,r.height-200)+'px';m.hidden=false;
-  m.querySelectorAll('button').forEach(b=>b.onclick=()=>{pushUndo();const k=b.dataset.k;cs.forEach(c=>{if(c.locked)return;if(kind==='P'){c.pat=k;if(c.kind==='hero')c.name=comboName(c)}if(kind==='R'){c.role=k;const sz=roleSize(k);if(sz)c.tier=sz}if(kind==='V')c.ops=c.ops.includes(k)?c.ops.filter(x=>x!==k):[...c.ops,k]});closeMenu();reeval(true)});
+  m.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(kind==='V'){closeMenu();setOp(cs,k,!cs[0].ops.includes(k));return}pushUndo();cs.forEach(c=>{if(c.locked)return;if(kind==='P'){c.pat=k;if(c.kind==='hero')c.name=comboName(c)}if(kind==='R'){c.role=k;const sz=roleSize(k);if(sz)c.tier=sz}});closeMenu();reeval(true)});
   m.querySelector('button')?.focus()}
 export function closeMenu(){$('#menu').hidden=true}

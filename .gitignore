@@ -22,6 +22,7 @@ tmp/
 *.tmp
 L*_layout.json
 L*_layout.png
+L*_unity.json
 brief_mau_V1Plan.*
 
 # Biến môi trường / thông tin riêng

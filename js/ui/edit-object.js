@@ -3,9 +3,10 @@ import { reeval } from '../app/generate.js';
 import { pushUndo, snap } from '../app/history.js';
 import { hyp, rad } from '../core/math.js';
 import { FP, S } from '../core/state.js';
+import { fillerId } from '../data/catalog.js';
 import { slotsOf } from '../gen/patterns.js';
 
-export function roleItem(r){const b=S.brief;if(!b||!r)return null;const o=r[0]==='G'?b.goals[+r.slice(1)-1]:r[0]==='S'?b.sup[+r.slice(1)-1]:null;return o?o.id:null}
+export function roleItem(r,t){const b=S.brief;if(!b||!r)return null;if(r==='F')return t?fillerId(b,t):null;const o=r[0]==='G'?b.goals[+r.slice(1)-1]:r[0]==='S'?b.sup[+r.slice(1)-1]:null;return o?o.id:null}
 export function customize(c){if(c.custom)return;const ss=slotsOf(c);const r=-rad(c.rot||0),ca=Math.cos(r),sa=Math.sin(r);c.orig=snap(c);
   c.pts=ss.map(s=>{const x=s.x-c.cx,z=s.z-c.cz;return[+(x*ca-z*sa).toFixed(3),+(x*sa+z*ca).toFixed(3)]});c.sr=ss.map(s=>s.r);c.st=ss.map(s=>s.t);c.sl=ss.map(s=>s.l||0);c.sid=ss.map(s=>s.oid||null);
   c.origPat=c.pat;c.pat='poly';c.n=c.pts.length;c.custom=true;delete c.wrap;delete c.alt;delete c.rings;c.ops=[];c.ver=(c.ver||0)+1;c._k=null}

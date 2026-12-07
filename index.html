@@ -82,6 +82,7 @@
     <span class="sep"></span>
     <div class="grp" role="group" aria-label="Thêm vào map"><span class="gl"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Thêm vào map</span>
       <button id="palBtn" data-tip="Mở thư viện cụm / pattern / tower / bomb. Bấm một mục rồi bấm lên map để đặt, hoặc kéo thả mục đó vào map.">Thư viện…</button>
+      <button data-bomb="L" data-tip="Đặt bomb L: bấm nút rồi bấm lên map (giữ Shift để đặt nhiều). Số bomb L trong brief tự tăng. Chọn bomb rồi Delete để xoá."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="9.5" r="4.5" fill="currentColor"/><path d="M10 6l2-2m0 0 1.5-.5M12 4l.5-1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>L</button><button data-bomb="M" data-tip="Đặt bomb M (scale 1.5). Số bomb trong brief tự cập nhật."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="9.5" r="4.5" fill="currentColor"/><path d="M10 6l2-2m0 0 1.5-.5M12 4l.5-1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>M</button><button data-bomb="S" data-tip="Đặt bomb S (scale 1.0). Số bomb trong brief tự cập nhật."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="9.5" r="4.5" fill="currentColor"/><path d="M10 6l2-2m0 0 1.5-.5M12 4l.5-1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>S</button>
       <button id="pasteMap" data-tip="Dán các cụm đã copy (Ctrl/Cmd+C) tại vị trí con trỏ chuột trên map. Phím tắt Ctrl/Cmd+V.">Dán</button></div>
     <div class="grp" role="group" aria-label="Sinh lại"><span class="gl"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Sinh lại</span>
       <button data-rr="level" data-tip="Sinh lại toàn bộ level với seed mới.">Cả level</button>
@@ -95,8 +96,9 @@
     <div class="grp" role="group" aria-label="Tải về">
       <span class="gl"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Tải về</span>
       <select id="expRot" aria-label="Xoay khi xuất" data-tip="Xoay toàn bộ layout khi xuất file (quanh spawn)."><option value="0">Xoay 0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
-      <button class="pri" id="expBtn" data-tip="Chốt layout: chạy lại toàn bộ check rồi tải L{level}_layout.json (chưa gắn object, dùng cho bước Fill)."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="expLbl">Layout JSON</span></button>
-      <button id="pngBtn" data-tip="Tải ảnh top-down L{level}_layout.png kèm ký hiệu và điểm."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Ảnh PNG</button>
+      <button class="pri" id="unityBtn" data-tip="Tải L{level}_unity.json đúng định dạng Level của Unity (9 key), import bằng Import from JSON hoặc Batch Level JSON Importer."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Unity JSON</button>
+      <button id="expBtn" data-tip="Tải L{level}_layout.json: bản layout đầy đủ để mở lại và sửa tiếp trong tool (không import vào Unity được)."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Layout (tool)</button>
+      <button id="pngBtn" data-tip="Tải ảnh top-down L{level}_layout.png kèm ký hiệu."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Ảnh PNG</button>
     </div>
     <div class="grp" role="group" aria-label="Mở">
       <button id="openBtn" data-tip="Mở lại file L…_layout.json đã tải để sửa tiếp (seed và mọi chỉnh tay giữ nguyên). Có thể kéo thả file vào map."><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5v-8m0 0L4.8 5.7M8 2.5l3.2 3.2M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Mở layout</button><input type="file" id="jsonIn" accept=".json" hidden>
@@ -108,20 +110,18 @@
     <div id="empty"><div><b>Chưa có layout</b>Dán brief từ V1 Plan (hoặc bấm Mẫu), chọn spawn và template, rồi bấm Gen.</div></div>
     <div id="menu" hidden></div>
   </div>
-  <div id="sbar"><span id="sErr">—</span><span id="sInfo" class="mu"></span><span id="sSel" class="mu" style="margin-left:auto"></span></div>
+  <div id="sbar"><span id="sInfo" class="mu">—</span><span id="sSel" class="mu" style="margin-left:auto"></span></div>
 </section>
 
 <aside class="r" id="right">
-  <h2>Điểm bố cục</h2>
-  <div class="score"><span class="big" id="sBig">—</span><span class="mu sm" id="sNote">ngưỡng chấp nhận S ≥ 75</span></div>
-  <div class="bars" id="sBars"></div>
   <h2>Growth (model engine)</h2>
   <div class="fig" id="gFig"><svg id="gSvg" role="img" aria-label="Biểu đồ stage hố theo tiến độ"></svg></div>
   <div class="kv sm" id="gKv" style="margin-top:8px"></div>
+  <h2 data-tip="Theo tiến độ ăn (0% sát spawn → 100% xa nhất): mỗi cột là số object, chia màu theo size. Hàng chấm bên dưới: goal nằm ở đoạn nào (chấm càng to càng nhiều).">Object theo size · tiến độ</h2>
+  <div class="fig" id="mixFig"><svg id="mixSvg" role="img" aria-label="Số object theo size dọc tiến độ"></svg></div>
+  <div class="sm mu" id="mixLeg" style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px"></div>
   <h2 data-tip="Mỗi goal có mặt ở bao nhiêu vùng (trên 9), vùng nhiều nhất giữ bao nhiêu % goal đó. Bấm một dòng để tô lên map.">Rải goal</h2>
   <div id="dispT" class="sm mu">—</div>
-  <h2>Checks</h2>
-  <div id="ckList" class="sm mu">Chưa gen.</div>
   <h2>Cụm đang chọn</h2>
   <div id="insp" class="sm mu">Click một cụm trên map.</div>
 </aside>

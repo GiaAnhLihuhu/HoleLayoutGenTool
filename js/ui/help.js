@@ -38,9 +38,9 @@ export function init(){
   <tr><td>1</td><td>Trong sheet V1 Plan, chọn dòng header + dòng level → Copy → <b>Dán brief</b> (hoặc Upload CSV). Nhiều dòng thì chọn level.</td></tr>
   <tr><td>2</td><td>Sửa ô đỏ trong form: ID không có trong catalog. Badge vàng: size sheet khác catalog.</td></tr>
   <tr><td>3</td><td>Chọn Spawn, Template (Auto tránh trùng level trước), Đối xứng, hình Vòng mở màn → <b>Gen</b> (phím G).</td></tr>
-  <tr><td>4</td><td>Xem bảng <b>Rải goal</b> (bấm một goal để tô % theo vùng lên map) và biểu đồ growth. Goal dồn một vùng thì kéo unit sang vùng khác hoặc Reroll unit.</td></tr>
-  <tr><td>5</td><td>Bấm mã <code>EMPTY_AREA</code> trong Checks để hiện các chỗ trống; Reroll unit khâu hoặc Thêm hàng rào.</td></tr>
-  <tr><td>6</td><td>Khoá cụm ưng ý (L), Reroll phần còn lại. Hết lỗi đỏ → <b>Chốt layout</b> + PNG.</td></tr>
+  <tr><td>4</td><td>Xem bảng <b>Rải goal</b> (bấm một goal để tô % theo vùng lên map), biểu đồ growth và <b>Object theo size</b>. Goal dồn một vùng thì kéo unit sang vùng khác hoặc Reroll unit.</td></tr>
+  <tr><td>5</td><td>Thêm bomb bằng nút <b>L / M / S</b> rồi bấm lên map (số bomb trong brief tự cập nhật). Chọn bomb + Delete để xoá.</td></tr>
+  <tr><td>6</td><td>Khoá cụm ưng ý (L), Reroll phần còn lại. Xong → <b>Unity JSON</b> (import vào Level asset) + <b>Layout (tool)</b> để mở lại sau.</td></tr>
   </tbody></table>
   <h3 style="margin-top:14px">Phím tắt</h3>
   <table class="t"><tbody>

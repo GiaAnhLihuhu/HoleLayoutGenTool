@@ -8,7 +8,7 @@ import { radOf, slotsOf } from '../gen/patterns.js';
 import { act, selC } from './actions.js';
 import { copySel, pasteAt } from './clipboard.js';
 import { cv, draw } from './draw.js';
-import { customize, hitSlot, objC, objDelete } from './edit-object.js';
+import { customize, hitSlot, objC, objDelete, roleItem } from './edit-object.js';
 import { renderInsp } from './inspector.js';
 import { closeMenu, openMenu } from './menu.js';
 import { addItemAt } from './palette.js';
@@ -23,8 +23,18 @@ export function hit(x,z){const L=S.L;if(!L)return null;let best=null,bd=1e9;
     for(const s of slotsOf(c)){const d=hyp(s.x-x,s.z-z)-FP(s.t)/2;if(d<.5&&d<bd){bd=d;best=c}}}
   if(best)return best;let br=1e9;for(const c of L.clumps){const r=radOf(c);if(hyp(c.cx-x,c.cz-z)<r&&r<br&&c.kind!=='open'){br=r;best=c}}return best}
 
+/** Rê chuột lên một object trên map: hiện tên object, size, vai trò. */
+let tipEl2=null;
+function slotTip(e,x,z){if(!tipEl2){tipEl2=document.createElement('div');tipEl2.id='slotTip';document.body.append(tipEl2)}
+  const h=e&&S.L?hitSlot(x,z):null;if(!h){tipEl2.hidden=true;return}
+  const s=slotsOf(h.c).find(q=>q.i===h.i);if(!s){tipEl2.hidden=true;return}
+  const id=s.oid||roleItem(s.r,s.t);const o=id&&S.byId.get(id);
+  tipEl2.textContent=`${id||'(chưa gắn object)'} · size ${s.t}${o&&o.pts!==s.t?' (catalog '+o.pts+')':''} · ${s.r==='F'?'filler':s.r}${s.l?' · tầng '+(s.l+1):''}`;
+  tipEl2.hidden=false;tipEl2.style.left=(e.clientX+14)+'px';tipEl2.style.top=(e.clientY+14)+'px'}
+
 /** Gắn sự kiện DOM — main.js gọi sau khi mọi module đã nạp. */
 export function init(){
+  cv.addEventListener('pointerleave',()=>slotTip(null));
   cv.addEventListener('pointerdown',e=>{if(!S.L)return;cv.setPointerCapture(e.pointerId);closeMenu();const[x,z]=s2w(e.clientX,e.clientY);
     const pan=e.button===1||e.button===2||spaceDown;
     if(S.placing&&!pan){addItemAt(S.placing,+x.toFixed(2),+z.toFixed(2));if(!e.shiftKey){S.placing=null;cv.style.cursor=''}return}
@@ -35,7 +45,7 @@ export function init(){
       if(e.shiftKey){if(S.sel.has(c.id))grp.forEach(i=>S.sel.delete(i));else grp.forEach(i=>S.sel.add(i))}else if(!S.sel.has(c.id))S.sel=new Set(grp);drag={mode:'move',x,z,moved:false};renderInsp();draw();return}
     if(pan||e.pointerType==='touch'){drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:S.view.x,vz:S.view.z};return}
     if(!e.shiftKey)S.sel.clear();const r=cv.getBoundingClientRect();drag={mode:'box',bx:e.clientX-r.left,by:e.clientY-r.top};box=[drag.bx,drag.by,drag.bx,drag.by];renderInsp();draw()});
-  cv.addEventListener('pointermove',e=>{const[x,z]=s2w(e.clientX,e.clientY);S.mouse=[x,z];if(!drag)return;
+  cv.addEventListener('pointermove',e=>{const[x,z]=s2w(e.clientX,e.clientY);S.mouse=[x,z];if(!drag){slotTip(e,x,z);return}slotTip(null);
     if(drag.mode==='obj'){const c=objC();if(!c)return;let dx=x-drag.x,dz=z-drag.z;if(!e.altKey){dx=Math.round(dx/.25)*.25;dz=Math.round(dz/.25)*.25}if(!dx&&!dz)return;if(!drag.moved){pushUndo();drag.moved=true}
       const r=-rad(c.rot||0),ca=Math.cos(r),sa=Math.sin(r);const p=c.pts[S.obj.i];p[0]=+(p[0]+dx*ca-dz*sa).toFixed(3);p[1]=+(p[1]+dx*sa+dz*ca).toFixed(3);c.ver++;drag.x+=dx;drag.z+=dz;draw();return}
     if(drag.mode==='pan'){S.view.x=drag.vx-(e.clientX-drag.sx)/S.view.sc;S.view.z=drag.vz+(e.clientY-drag.sy)/S.view.sc;draw();return}

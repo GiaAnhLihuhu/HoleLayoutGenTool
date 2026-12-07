@@ -1,10 +1,12 @@
-// ui/growth-chart.js — Biểu đồ growth của hố theo tiến độ.
+// ui/growth-chart.js — Biểu đồ growth của hố theo tiến độ, và số object theo size dọc tiến độ (kèm vị trí goal).
 import { GCOL } from '../core/constants.js';
 import { $ } from '../core/dom.js';
 import { clamp } from '../core/math.js';
 import { S, cost, maxStageTbl } from '../core/state.js';
+import { slotsOf } from '../gen/patterns.js';
+import { zoneMap } from '../sim/zones.js';
 
-export function drawGrowth(){
+export function drawGrowth(){drawMix();
   const svg=$('#gSvg');const ev=S.ev;if(!ev){svg.innerHTML='';return}const W=svg.clientWidth||300,H=svg.clientHeight||190;const pl=26,pr=8,pt=10,pb=22;
   const ms=Math.max(4,ev.gs.s+1,...S.brief.goals.map(g=>g.size));const X=x=>pl+x*(W-pl-pr),Y=s=>H-pb-s/ms*(H-pt-pb);
   let o='';for(let s=0;s<=ms;s+=Math.max(1,Math.ceil(ms/6))){o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(s)}" y2="${Y(s)}" stroke="currentColor" opacity=".12"/><text x="${pl-5}" y="${Y(s)+4}" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">${s}</text>`}
@@ -22,3 +24,26 @@ export function drawGrowth(){
   <span class="mu">Vòng mở màn</span><span>${oi.pts??'—'} điểm · phủ ${oi.cov?oi.cov.toFixed(0):'—'}° · cần ≥ ${cost(1)}</span>
   <span class="mu">Model sheet</span><span>stage ≈ ${sheetSt} (t² điểm, 20k² để lên)</span>`;
 }
+
+/** Màu theo size 1 → 11: thang viridis (vàng → tím), phân biệt rõ và vẫn đọc được thứ tự. */
+const VIR=['#fde725','#bddf26','#7ad151','#44bf70','#22a884','#21918c','#2a788e','#355f8d','#414487','#482475','#440154'];
+export const sizeCol=t=>VIR[Math.max(0,Math.min(10,(t|0)-1))];
+const BINS=10;
+/** Cột chồng: số object mỗi size trong từng đoạn 10% tiến độ (tiến độ = thứ tự cụm theo khoảng cách từ spawn, như cách chia khu).
+ *  Hàng dưới: mỗi goal một dòng chấm, chấm to = nhiều goal ở đoạn đó. */
+export function drawMix(){const svg=$('#mixSvg');if(!svg)return;if(!S.L||!S.brief){svg.innerHTML='';$('#mixLeg').innerHTML='';return}
+  const zm=zoneMap(S.L);const cnt=Array.from({length:BINS},()=>({}));const gcnt={};const sizes=new Set();
+  for(const c of S.L.clumps){if(c.kind==='bomb'||c.kind==='haz')continue;const p=zm.byU.get(c.uid??('c'+c.id))??1;const b=Math.min(BINS-1,Math.floor(p*BINS));
+    for(const s of slotsOf(c)){cnt[b][s.t]=(cnt[b][s.t]||0)+1;sizes.add(s.t);if(/^G/.test(s.r)){(gcnt[s.r]=gcnt[s.r]||Array(BINS).fill(0))[b]++}}}
+  const gs=S.brief.goals.map((g,i)=>'G'+(i+1)).filter(r=>gcnt[r]);
+  const W=svg.clientWidth||300,rowH=14,H=150+gs.length*rowH;svg.setAttribute('height',H);svg.style.height=H+'px';
+  const pl=30,pr=8,pt=8,ch=110;const bw=(W-pl-pr)/BINS;const tot=cnt.map(o=>Object.values(o).reduce((a,b)=>a+b,0));const mx=Math.max(1,...tot);
+  const Y=v=>pt+ch-v/mx*ch;let o='';
+  for(let k=0;k<=4;k++){const v=Math.round(mx*k/4);o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".1"/><text x="${pl-4}" y="${Y(v)+3.5}" font-size="9.5" text-anchor="end" fill="currentColor" opacity=".6">${v}</text>`}
+  const ss=[...sizes].sort((a,b)=>a-b);
+  cnt.forEach((c,b)=>{let acc=0;const x=pl+b*bw+1.5;ss.forEach(t=>{const n=c[t]||0;if(!n)return;const y1=Y(acc),y0=Y(acc+n);o+=`<rect x="${x}" y="${y0}" width="${bw-3}" height="${Math.max(.5,y1-y0)}" fill="${sizeCol(t)}"><title>${b*10}–${b*10+10}% · size ${t}: ${n} object</title></rect>`;acc+=n})});
+  for(let b=0;b<=BINS;b+=2)o+=`<text x="${pl+b*bw}" y="${pt+ch+12}" font-size="9.5" text-anchor="${b===BINS?'end':'middle'}" fill="currentColor" opacity=".6">${b*10}%</text>`;
+  gs.forEach((r,i)=>{const y=pt+ch+28+i*rowH;const arr=gcnt[r];const m=Math.max(...arr);o+=`<text x="${pl-4}" y="${y+3.5}" font-size="9.5" text-anchor="end" fill="${GCOL[r]}" font-weight="700">${r}</text>`;
+    arr.forEach((n,b)=>{if(!n)return;o+=`<circle cx="${pl+b*bw+bw/2}" cy="${y}" r="${(2+4.5*Math.sqrt(n/m)).toFixed(1)}" fill="${GCOL[r]}" opacity=".85"><title>${r}: ${n} ở đoạn ${b*10}–${b*10+10}%</title></circle>`})});
+  svg.innerHTML=o;
+  $('#mixLeg').innerHTML=ss.map(t=>`<span style="display:inline-flex;align-items:center;gap:4px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${sizeCol(t)}"></i>size ${t} · ${cnt.reduce((a,c)=>a+(c[t]||0),0)}</span>`).join('')}

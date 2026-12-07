@@ -122,18 +122,27 @@ export function chooseWrap(c,t,shape,avail,want){
   if(!best&&avail>=.6*caps[0]&&want>0)best=Math.min(avail,caps[0]);
   return best;
 }
-export const shapeKey=c=>[c.ver||0,c.pat,c.n,c.tier,c.kp,c.role,c.r,c.m,c.hx,c.hz,c.k,c.a0,c.kp2,c.cols,c.mode,c.altN,(c.ops||[]).join(),JSON.stringify(c.wrap||0),JSON.stringify(c.alt||0),c.rings?JSON.stringify(c.rings):'',c.shape||'',c.pts?c.pts.length+':'+(c.pts[0]||[]).join():'',S.fpKey].join('|');
+export const shapeKey=c=>[c.ver||0,c.pat,c.n,c.tier,c.kp,c.role,c.r,c.m,c.hx,c.hz,c.k,c.a0,c.kp2,c.cols,c.mode,c.altN,(c.ops||[]).join(),JSON.stringify(c.wrap||0),JSON.stringify(c.alt||0),c.rings?JSON.stringify(c.rings):'',c.shape||'',c.pts?c.pts.length+':'+(c.pts[0]||[]).join():'',c.interId||'',interSrc(c)||'',S.fpKey].join('|');
 export const keyOf=c=>shapeKey(c)+'|'+c.rot+'|'+c.cx+'|'+c.cz;
+/** Xen tier (V5): slot lẻ dùng object NHỎ HƠN một size, không thu nhỏ chính object của cụm.
+ *  Nguồn object: c.interId (người dùng đã chọn từ catalog) → support trong brief đúng size nhỏ hơn (trả về vai trò 'S{k}').
+ *  Không có nguồn nào thì toán tử không có tác dụng (ui/ops.js hỏi người dùng trước khi bật). */
+export function interSrc(c){
+  if(!(c.ops||[]).includes('inter')||/^G/.test(c.role||'')||(c.tier|0)<=1)return null;
+  if(c.interId)return 'id:'+c.interId;
+  const tt=c.tier-1;const k=(S.brief?.sup||[]).findIndex(o=>o.size===tt&&o.id);
+  return k>=0?'S'+(k+1):null;
+}
 export function slotsOf(c){
   const k=keyOf(c);if(c._k===k)return c._s;
   c.ops=c.ops||[];const p=FP(c.tier)*(c.kp||1.05);const rng=mulberry(hash(c.id,c.sd||0));
   let pts=(PAT[c.pat]||PAT.ring)(Math.max(0,c.n|0),p,c,rng);
   if(c.wrap&&c.wrap.n>0)pts=pts.concat(wrapPts(pts,c));
-  const cr=Math.cos(rad(c.rot||0)),sr=Math.sin(rad(c.rot||0));let rr=0;
-  const out=pts.map((q,i)=>{let t=q.t||(q.a?(c.alt?.t||c.tier):c.tier);
-    if(c.ops.includes('inter')&&!/^G/.test(c.role)&&!q.t&&!q.a&&i%2)t=Math.max(1,t-1);
-    const r=q.r||(q.a?(c.alt?.role||'F'):c.role);rr=Math.max(rr,hyp(q.x,q.z)+FP(t)/2);
-    return{x:c.cx+q.x*cr-q.z*sr,z:c.cz+q.x*sr+q.z*cr,t,r,l:q.l||0,oid:q.oid||null,i}});
+  const cr=Math.cos(rad(c.rot||0)),sr=Math.sin(rad(c.rot||0));let rr=0;const isrc=interSrc(c);
+  const out=pts.map((q,i)=>{let t=q.t||(q.a?(c.alt?.t||c.tier):c.tier);let r=q.r||(q.a?(c.alt?.role||'F'):c.role);let oid=q.oid||null;
+    if(isrc&&!q.t&&!q.a&&!q.oid&&i%2){t=c.tier-1;if(isrc.startsWith('id:'))oid=isrc.slice(3);else r=isrc}
+    rr=Math.max(rr,hyp(q.x,q.z)+FP(t)/2);
+    return{x:c.cx+q.x*cr-q.z*sr,z:c.cz+q.x*sr+q.z*cr,t,r,l:q.l||0,oid,i}});
   c._s=out;c._k=k;c._r=Math.max(rr,.6);c._rk=shapeKey(c);return out;
 }
 export const radOf=c=>{if(c._rk!==undefined&&c._rk===shapeKey(c))return c._r;slotsOf(c);return c._r};

@@ -6,6 +6,7 @@ import { clamp } from '../core/math.js';
 import { S } from '../core/state.js';
 import { store } from '../core/store.js';
 import { renderBrief } from './brief-form.js';
+import { ICEXPAND, ICSHRINK } from './icons.js';
 import { toast } from './toast.js';
 import { hideTip } from './tooltip.js';
 
@@ -16,11 +17,11 @@ export function fillThumbs(root){root.querySelectorAll('[data-img]').forEach(el=
 export let pk=null;
 export function objPicker(o){closePicker();const b=S.brief||{};const cur=S.byId.get(o.cur);const pref=store.get('pick',{big:false,th:72});
   const d=document.createElement('div');d.id='pick';d.setAttribute('role','dialog');d.setAttribute('aria-label','Chọn object');if(pref.big)d.classList.add('big');d.style.setProperty('--th',pref.th+'px');
-  d.innerHTML=`<div class="hd"><b>${esc(o.title||'Chọn object')}</b><input id="pkQ" placeholder="Tìm ID…" aria-label="Tìm ID" data-tip="Gõ một phần ID, ví dụ apple, cherry.">
+  d.innerHTML=`<div class="hd"><b>${esc(o.title||'Chọn object')}</b><button id="pkB" class="ib" aria-label="${pref.big?'Thu gọn':'Mở rộng'}" data-tip="${pref.big?'Thu gọn bảng chọn':'Mở rộng bảng chọn gần full màn hình'}">${pref.big?ICSHRINK:ICEXPAND}</button><button id="pkX" class="ib" aria-label="Đóng">×</button>
+    <div class="row2"><input id="pkQ" placeholder="Tìm ID…" aria-label="Tìm ID" data-tip="Gõ một phần ID, ví dụ apple, cherry.">
     <select id="pkT" aria-label="Theme" data-tip="Lọc theo theme. Mặc định là theme của level."><option value="">Mọi theme</option>${S.themes.map(t=>`<option ${t===b.theme?'selected':''}>${esc(t)}</option>`).join('')}</select>
     <select id="pkS" aria-label="Size" data-tip="Lọc theo size. Mặc định giữ size của object đang chọn."><option value="">Mọi size</option>${Array.from({length:11},(_,i)=>`<option value="${i+1}" ${(o.size||cur?.pts)===i+1?'selected':''}>Size ${i+1}</option>`).join('')}</select>
-    <input id="pkZ" type="range" min="48" max="160" step="8" value="${pref.th}" aria-label="Cỡ ảnh" data-tip="Kéo để đổi cỡ ảnh. Tool nhớ cỡ bạn chọn.">
-    <button id="pkB" style="min-height:32px;padding:0 9px" data-tip="Phóng to bảng chọn gần full màn hình / thu nhỏ lại.">${pref.big?'Thu nhỏ':'Phóng to'}</button><button id="pkX" aria-label="Đóng" style="min-height:32px;padding:0 9px">×</button></div>
+    <input id="pkZ" type="range" min="48" max="160" step="8" value="${pref.th}" aria-label="Cỡ ảnh" data-tip="Kéo để đổi cỡ ảnh. Tool nhớ cỡ bạn chọn."></div></div>
     <div class="gr" id="pkG"></div><div class="ft" id="pkF"></div>`;
   document.body.append(d);if(!pref.big){const r=(o.anchor||d).getBoundingClientRect();const W=Math.min(580,innerWidth-16),H=Math.min(620,innerHeight*.86);
     d.style.left=clamp(o.anchor?r.left:(innerWidth-W)/2,8,innerWidth-W-8)+'px';d.style.top=clamp(o.anchor?(r.bottom+6+H<innerHeight?r.bottom+6:r.top-H-6):(innerHeight-H)/2,8,innerHeight-H-8)+'px'}

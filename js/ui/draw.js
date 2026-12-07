@@ -63,7 +63,7 @@ export function drawMap(g,w,h,v,opt={}){
       else if(G.type==='poly'){g.beginPath();G.pts.forEach((p,i)=>{const[x,y]=T(p[0],p[1]);i?g.lineTo(x,y):g.moveTo(x,y)});if(G.closed)g.closePath();g.stroke()}
       else if(G.type==='anchors'){g.setLineDash([]);G.pts.forEach(p=>{const[x,y]=T(p[0],p[1]);g.beginPath();g.moveTo(x-6,y);g.lineTo(x+6,y);g.moveTo(x,y-6);g.lineTo(x,y+6);g.stroke()});g.setLineDash([6,5])}}g.restore()}
   /* clumps */
-  const bad=new Set();if(ev)ev.checks.forEach((c,i)=>{if(c.lvl==='red'||S.focus===c.code)c.ids.forEach(x=>bad.add(x))});const hp=hatch(g);
+  const bad=new Set();/* checks không còn hiển thị: không gạch chéo cụm vi phạm */const hp=hatch(g);
   for(const c of L.clumps){if(c.kind==='bomb'||c.kind==='haz')continue;const ss=slotsOf(c);
     if(c.kind==='path'&&ss.length>1&&c.name!=='Breadcrumb'){g.strokeStyle=dark?'rgba(255,255,255,.35)':'rgba(60,60,60,.45)';g.lineWidth=1;g.beginPath();ss.forEach((s,i)=>{const[x,y]=T(s.x,s.z);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
     if(c.kind==='tower'){const s=ss[0];const[x,y]=T(s.x,s.z);const rr=Math.max(6,FP(s.t)/2*sc);g.fillStyle=/^G/.test(c.role)?GCOL[c.role]:supCol(s.t);g.strokeStyle='#1b1b1b';g.lineWidth=1.5;
@@ -73,12 +73,13 @@ export function drawMap(g,w,h,v,opt={}){
       else if(s.r==='F'){g.fillStyle=dark?'#55544f':'#ece6d8';g.strokeStyle=dark?'#8a887e':'#a59d89';g.lineWidth=1}
       else{g.fillStyle=supCol(s.t);g.strokeStyle=dark?'#24262b':'#7d7768';g.lineWidth=.8}
       g.beginPath();g.arc(x,y,rr,0,TAU);g.fill();if(rr>2.5){if(s.r==='F')g.setLineDash([2,2]);g.stroke();if(s.r==='F')g.setLineDash([])}
-      const oid=s.oid||roleItem(s.r);let shown=false;
+      const oid=s.oid||roleItem(s.r,s.t);let shown=false;
       if(rr>=15&&oid&&opt.img!==false){const im=imgFor(oid);if(im){g.save();g.beginPath();g.arc(x,y,rr-1,0,TAU);g.clip();g.fillStyle='#fff';g.fill();g.drawImage(im,x-rr,y-rr,2*rr,2*rr);g.restore();
         g.strokeStyle=/^G/.test(s.r)?GCOL[s.r]:s.r==='F'?'#a59d89':'#6c6658';g.lineWidth=2.5;g.beginPath();g.arc(x,y,rr-1,0,TAU);g.stroke();shown=true}}
-      if(rr>=7&&s.r!=='F'){const fs=Math.round(clamp(rr*.6,9,12));g.font=`700 ${fs}px "Be Vietnam Pro",sans-serif`;g.textAlign='center';
-        if(shown){const w=g.measureText(s.r).width+6;g.fillStyle=/^G/.test(s.r)?GCOL[s.r]:'#3d3a33';g.fillRect(x-w/2,y+rr-fs-1,w,fs+2);g.fillStyle='#fff';g.fillText(s.r,x,y+rr-2)}
-        else{g.fillStyle=/^G/.test(s.r)?'#fff':(s.t>=5?'#fff':'#222');g.fillText(s.r,x,y+fs*.36)}}
+      if(rr>=6){/* ký hiệu: số size; gần thì ảnh object + nhãn "G1 · 3" (vai trò · size). Rê chuột để xem tên object. */
+        const fs=Math.round(clamp(rr*.62,9,12));g.font=`700 ${fs}px "Be Vietnam Pro",sans-serif`;g.textAlign='center';
+        if(shown){const lab=(s.r==='F'?'':s.r+' · ')+s.t;const w=g.measureText(lab).width+6;g.fillStyle=/^G/.test(s.r)?GCOL[s.r]:'#3d3a33';g.fillRect(x-w/2,y+rr-fs-1,w,fs+2);g.fillStyle='#fff';g.fillText(lab,x,y+rr-2)}
+        else{g.fillStyle=/^G/.test(s.r)?'#fff':(s.t>=5?'#fff':'#222');g.fillText(String(s.t),x,y+fs*.36)}}
       if(S.obj&&S.obj.id===c.id&&S.obj.i===s.i){g.strokeStyle='#ff7a00';g.lineWidth=3;g.beginPath();g.arc(x,y,rr+4,0,TAU);g.stroke()}}
     if(c.custom){const b0=bboxOf([c]);const[a1,b1]=T(b0.x0,b0.z1);g.save();g.fillStyle='#ff7a00';g.font='700 10px "Be Vietnam Pro",sans-serif';g.textAlign='left';g.fillText('đã sửa tay',a1,b1-4);g.restore()}
     if(c.pat==='pile'&&c.kind!=='fill'){const[x,y]=T(c.cx,c.cz);g.save();g.setLineDash([4,4]);g.strokeStyle=dark?'#ccc':'#555';g.lineWidth=1;g.beginPath();g.arc(x,y,radOf(c)*sc+4,0,TAU);g.stroke();g.restore()}
@@ -107,7 +108,7 @@ export function renderLegend(){const L=[['<span class="chip" style="background:#
   ['<span class="chip" style="background:'+supCol(1)+';outline:1px solid #888"></span>','Support (đậm dần theo tier)'],['<span class="chip" style="background:#ece6d8;outline:1px dashed #a59d89"></span>','Filler / path (ngoài brief)'],
   ['<b>▲×N</b>','Tower N tầng'],['<b style="color:#d62f2f">✕ L/M/S</b>','Bomb'],['<span class="chip" style="background:#8e44ad;border-radius:2px"></span>','Hazard (marker)'],
   ['<span class="chip" style="background:#111"></span>','Spawn (xuất ra 0,0,0)'],['<span class="chip" style="border:3px solid #1f8a3b;background:none"></span>','Vòng mở màn'],
-  ['<span class="chip" style="background:#efe4c8;border-radius:2px;outline:1px solid #bbb"></span>','Đất Unity 16 m'],['<span class="chip" style="background:#f3c08a;border-radius:2px"></span>','Cầu nối'],['<span class="chip" style="background:repeating-linear-gradient(45deg,#d62f2f 0 2px,transparent 2px 5px)"></span>','Đang vi phạm'],['<b style="font-size:10px">S1</b>','Zoom gần: tên vai trò; zoom sát: ảnh object']];
+  ['<span class="chip" style="background:#efe4c8;border-radius:2px;outline:1px solid #bbb"></span>','Đất Unity 16 m'],['<span class="chip" style="background:#f3c08a;border-radius:2px"></span>','Cầu nối'],['<b style="font-size:10px">S1</b>','Số trên chấm = size · zoom sát: ảnh object · rê chuột: tên object']];
   $('#legend').innerHTML=L.map(([a,b])=>`<div>${a}<span>${b}</span></div>`).join('');$('#legend').hidden=!S.lay.K}
 export const IMG=new Map();
 export let drawQ=0;

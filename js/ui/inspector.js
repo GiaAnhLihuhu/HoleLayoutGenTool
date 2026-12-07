@@ -13,6 +13,7 @@ import { act, selC } from './actions.js';
 import { draw, supCol } from './draw.js';
 import { objC, objDelete, roleItem, uncustomize } from './edit-object.js';
 import { fillThumbs, objPicker } from './picker.js';
+import { setOp } from './ops.js';
 
 export function renderInsp(){
   const el=$('#insp');const ids=[...S.sel];const L=S.L;
@@ -23,7 +24,7 @@ export function renderInsp(){
   let c=L.clumps.find(c=>c.id===S.focusId&&ids.includes(c.id))||L.clumps.find(c=>c.id===ids[0]);if(!c){el.innerHTML='';return}const ss=slotsOf(c);
   const mem=c.uid!=null&&c.uid>=0?L.clumps.filter(o=>o.uid===c.uid):[c];
   const oc=objC();let objH='';
-  if(oc&&S.obj.i<oc.n){c=oc;const i=S.obj.i;const role=oc.sr[i]||oc.role;const oid=oc.sid[i]||roleItem(role);const cat=S.byId.get(oid);const rs=roleSize(role);
+  if(oc&&S.obj.i<oc.n){c=oc;const i=S.obj.i;const role=oc.sr[i]||oc.role;const oid=oc.sid[i]||roleItem(role,oc.st[i]);const cat=S.byId.get(oid);const rs=roleSize(role);
     const roles2=['F',...S.brief.goals.map((g,k)=>'G'+(k+1)),...S.brief.sup.map((x,k)=>'S'+(k+1))];
     objH=`<div style="border:2px solid #ff7a00;border-radius:10px;padding:8px;margin-bottom:10px"><div class="row" style="gap:8px;align-items:center"><span class="th" style="width:52px;height:52px" data-img="${cat&&cat.ic>=0?cat.ic+':'+cat.ip:''}"></span>
       <div><b>Object ${i+1}/${oc.n}</b><div class="mu">${esc(oid||'filler (chọn ở bước Fill)')} · size ${oc.st[i]||oc.tier}${oc.sid[i]?' · object riêng':''}</div></div></div>
@@ -53,12 +54,12 @@ export function renderInsp(){
   if($('#unC'))$('#unC').onclick=()=>{pushUndo();uncustomize(c);S.obj=null;reeval(true)};
   if(objH){const oc2=objC(),i=S.obj.i;$('#obR').onchange=e=>{pushUndo();oc2.sr[i]=e.target.value;const t=oc2.sid[i]?S.byId.get(oc2.sid[i])?.pts:roleSize(e.target.value);oc2.st[i]=t||oc2.st[i];oc2.ver++;reeval(true)};
     $('#obD').onclick=objDelete;$('#obX').onclick=()=>{S.obj=null;renderInsp();draw()};if($('#obC'))$('#obC').onclick=()=>{pushUndo();oc2.sid[i]=null;oc2.st[i]=roleSize(oc2.sr[i])||oc2.st[i];oc2.ver++;reeval(true)};
-    $('#obP').onclick=()=>objPicker({anchor:$('#obP'),cur:oc2.sid[i]||roleItem(oc2.sr[i]),title:'Chọn object cho điểm '+(i+1),onPick:id=>{pushUndo();oc2.sid[i]=id;oc2.st[i]=S.byId.get(id).pts;oc2.ver++;reeval(true)}})}
+    $('#obP').onclick=()=>objPicker({anchor:$('#obP'),cur:oc2.sid[i]||roleItem(oc2.sr[i],oc2.st[i]),title:'Chọn object cho điểm '+(i+1),onPick:id=>{pushUndo();oc2.sid[i]=id;oc2.st[i]=S.byId.get(id).pts;oc2.ver++;reeval(true)}})}
   el.querySelectorAll('[data-ly]').forEach(b=>b.onclick=()=>{S.focusId=+b.dataset.ly;renderInsp();draw()});
   el.querySelectorAll('[data-f]').forEach(i=>i.onchange=()=>{pushUndo();const f=i.dataset.f;const v=i.value;
     if(f==='nr'){setRings(c,clamp(num(v)|0,1,5))}else if(f==='role'){c.role=v;const sz=roleSize(v);if(sz)c.tier=sz}else if(['n','tier','kp','rot'].includes(f))c[f]=f==='tier'?clamp(num(v)|0,1,11):f==='kp'?clamp(num(v),1,1.6):f==='n'?Math.max(1,num(v)|0):num(v);else c[f]=v;
     if(f==='size'||f==='bk')c.name='Bomb '+c.size+' · '+c.bk;if(f==='pat'&&c.kind==='hero')c.name=comboName(c);c._k=null;reeval(true)});
-  el.querySelectorAll('[data-op]').forEach(i=>i.onchange=()=>{pushUndo();const o=i.dataset.op;c.ops=i.checked?[...new Set([...c.ops,o])]:c.ops.filter(x=>x!==o);reeval(true)});
+  el.querySelectorAll('[data-op]').forEach(i=>i.onchange=()=>{const on=i.checked;if(i.dataset.op==='inter'&&on)i.checked=false;setOp([c],i.dataset.op,on)});
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
 }
 export function roleSize(r){const b=S.brief;if(!b)return 0;const o=r[0]==='G'?b.goals[+r.slice(1)-1]:r[0]==='S'?b.sup[+r.slice(1)-1]:null;return o?o.size:0}

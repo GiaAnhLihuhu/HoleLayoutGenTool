@@ -32,12 +32,14 @@ js/
   app/                generate (nút Gen, reeval), history (undo / redo)
   ui/                 draw, canvas-input, menu, inspector, right-panel, growth-chart, actions,
                       edit-object, clipboard, palette, picker, brief-form, settings, toolbar,
-                      help, tooltip, modal, toast, icons
-  io/                 export (JSON, PNG), import-json, brief-file (CSV / Excel), download
+                      help, tooltip, modal, toast, icons, ops (toán tử V, xen tier)
+  io/                 unity-level (Level JSON cho Unity), export (Layout JSON, PNG), import-json,
+                      brief-file (CSV / Excel), download
 catalog.json          Object Catalog rút gọn: [id, theme, pts, fp, h, màu, hex, loại support, lv, ic, ip]
 img/c00–c12.json      thumbnail object theo khối (picker tự tải khi cần)
+support.json          vật chứa / bề mặt từ Object Catalog (hollow, shallow, flatTop…), chuẩn bị cho chứa / xếp tầng
 tests/                run.mjs + brief mẫu L101
-docs/                 tài liệu thiết kế
+docs/                 tài liệu thiết kế, changelog.md (ghi mọi thay đổi)
 ```
 
 ### Quy tắc phụ thuộc
@@ -58,7 +60,11 @@ npm test        # chạy bộ gen trên 12 seed: đủ goal, điểm ≥ 70, l�
 
 ## Đưa lên Claude artifact
 
-Artifact là trang nhiều file, phục vụ đúng cấu trúc thư mục này. Khi sửa xong, nhờ Claude publish lại, chỉ gửi những file đã đổi (`index.html`, `css/`, `js/`, `catalog.json`). Thư mục `img/` đã có sẵn trên artifact nên không cần gửi lại. Không đưa `node_modules/`, `tests/`, `docs/` lên artifact.
+Artifact là trang nhiều file, phục vụ đúng cấu trúc thư mục này. Khi sửa xong, nhờ Claude publish lại, chỉ gửi những file đã đổi (`index.html`, `css/`, `js/`, `catalog.json`). Thư mục `img/` đã có sẵn trên artifact nên không cần gửi lại. Không đưa `node_modules/`, `tests/`, `docs/` lên artifact. Mỗi lần sửa nhớ ghi vào `docs/changelog.md`.
+
+## Xuất sang Unity
+
+Nút **Unity JSON** tải `L{level}_unity.json` đúng định dạng `Level` (9 key). Trong Unity: chọn Level asset → **Import from JSON**, hoặc **Tools › Batch Level JSON Importer**. Nút **Layout (tool)** là bản riêng của tool để mở lại và sửa tiếp, Unity không đọc được.
 
 ## Lưu ý đã biết
 
