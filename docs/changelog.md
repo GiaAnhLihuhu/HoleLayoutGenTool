@@ -282,3 +282,7 @@ Nguyên nhân và cách sửa:
 - Bảng lớp: lớp có nhiều loại object (nét vẽ nhiều mục như lưới bàn cờ, xen kẽ, sửa từng object) hiện thêm dòng thành phần "S1 · Apricot ×15  S4 · Banana_3 ×15…" — trước chỉ hiện loại chiếm đa số nên trông như cụm không nhận object đan.
 - Xen kẽ giờ áp được cho lớp đã sửa tay và nét vẽ: xen trên các điểm đang mang vai trò chính của lớp (chưa đặt object riêng), nên lưới bàn cờ 2 mục sẽ đan thêm mục thứ 3 thay vì thay hẳn một mục.
 - Files: `js/gen/patterns.js`, `js/ui/layers.js`, `css/panels.css`.
+
+## 2026-12-08 (40) — Xếp tầng theo loại object trong cụm
+- Inspector cụm có mục **Xếp tầng theo loại**: liệt kê từng loại object trong cụm (ảnh, tên, số điểm) kèm ô số tầng. Đổi số → mọi điểm của loại đó trong cụm (mọi lớp) chồng đúng số tầng đó (1 = không chồng); loại khác giữ nguyên. Undo được; lớp chưa sửa tay sẽ chuyển sang dạng điểm tự do.
+- Files: `js/ui/edit-object.js` (stackTypes, stackByType), `js/ui/inspector.js`, `css/panels.css`.

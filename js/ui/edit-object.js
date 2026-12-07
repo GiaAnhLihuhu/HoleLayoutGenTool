@@ -97,3 +97,24 @@ export function setClumpPat(c, p) {
   if (c.pat === 'poly' && c.pts) { c.n = c.pts.length; ['custom', 'pts', 'sr', 'st', 'sl', 'sid', 'sya', 'orig', 'origPat', 'autoFix'].forEach(k => delete c[k]); }
   c.pat = p; c.ver = (c.ver || 0) + 1; c._k = null; return true;
 }
+
+/* ---------- Xếp tầng theo loại object trong cụm ---------- */
+const idOfSlot = s => s.oid || roleItem(s.r, s.t);
+/** Thống kê loại object (tầng 0) trong các lớp cs: [{ id, n (số điểm), lv (số tầng lớn nhất hiện có) }]. */
+export function stackTypes(cs) {
+  const m = new Map();
+  for (const c of cs) { if (c.kind === 'bomb' || c.kind === 'haz' || c.kind === 'open') continue; const ss = slotsOf(c);
+    const at = new Map(); ss.forEach(s => { const k = s.x.toFixed(2) + ',' + s.z.toFixed(2); at.set(k, (at.get(k) || 0) + 1); });
+    ss.forEach(s => { if (s.l) return; const id = idOfSlot(s); if (!id) return; const o = m.get(id) || { id, n: 0, lv: 1 }; o.n++; o.lv = Math.max(o.lv, at.get(s.x.toFixed(2) + ',' + s.z.toFixed(2)) || 1); m.set(id, o); }); }
+  return [...m.values()].sort((a, b) => b.n - a.n);
+}
+/** Đặt số tầng m cho mọi điểm (tầng 0) đang là object id trong các lớp cs. Lớp chưa sửa tay sẽ chuyển sang dạng điểm tự do. Không tự pushUndo. */
+export function stackByType(cs, id, m) {
+  let k = 0;
+  for (const c of cs) { if (c.locked || c.kind === 'bomb' || c.kind === 'haz' || c.kind === 'open') continue;
+    if (!slotsOf(c).some(s => !s.l && idOfSlot(s) === id)) continue; if (!c.custom) customize(c);
+    const keys = slotsOf(c).filter(s => !s.l && idOfSlot(s) === id).map(s => [s.x, s.z]);
+    for (const [x, z] of keys) { const i = slotsOf(c).findIndex(s => !s.l && Math.abs(s.x - x) < 1e-3 && Math.abs(s.z - z) < 1e-3); if (i >= 0) { setStack(c, slotsOf(c)[i].i, m); k++; } }
+  }
+  return k;
+}

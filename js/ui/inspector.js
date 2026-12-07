@@ -12,7 +12,7 @@ import { UN, regionOf } from '../gen/layout-util.js';
 import { slotsOf } from '../gen/patterns.js';
 import { act, selC } from './actions.js';
 import { draw } from './draw.js';
-import { bindYaw, setClumpRole, objC, objClear, objDelete, objEach, objList, roleItem, setStack, stackIdx, uncustomize, yawClumps, yawObjs, yawOf, yawRow } from './edit-object.js';
+import { bindYaw, setClumpRole, stackByType, stackTypes, objC, objClear, objDelete, objEach, objList, roleItem, setStack, stackIdx, uncustomize, yawClumps, yawObjs, yawOf, yawRow } from './edit-object.js';
 import { fillThumbs, objPicker } from './picker.js';
 import { setOp } from './ops.js';
 import { bindLayers, layersHTML } from './layers.js';
@@ -71,8 +71,12 @@ export function renderInsp() {
    <div class="g2"><label data-tip="Khoảng cách giữa các object trong lớp, tính theo bội số footprint. 1.0–1.15 là sát, 1.3–1.6 là thưa (phím [ ]).">Mật độ k_pitch<input data-f="kp" type="number" step="0.05" min="1" max="1.6" value="${c.kp}"></label>
    <label data-tip="Góc xoay riêng lớp này.">Xoay lớp (°)<input data-f="rot" type="number" step="15" value="${c.rot}"></label></div>
    <div class="row" style="margin-top:8px">${Object.keys(OPS).map(o => `<label class="sm" style="display:flex;gap:4px;align-items:center;color:var(--ink)" data-tip="${OPTIP[o]}"><input type="checkbox" data-op="${o}" ${c.ops.includes(o) ? 'checked' : ''}>${OPS[o]}</label>`).join('')}</div>`;
-  el.innerHTML = objH + whole + (fixed ? '' : layersHTML(c)) + detail + `<p class="note">Bấm đúp vào một object trên map để sửa riêng object đó.</p>`;
+  const stT = fixed || isOpen ? [] : stackTypes(selC());
+  const stackH = stT.length ? `<h3 class="sec">Xếp tầng theo loại</h3><p class="note" style="margin:0 0 4px">Đặt số tầng cho mọi object cùng loại trong cụm (1 = không chồng).</p>
+    <div class="stk">${stT.map(o => `<label data-tip="${esc(o.id)} · ${o.n} điểm"><span class="th" data-img="${(() => { const k = S.byId.get(o.id); return k && k.ic >= 0 ? k.ic + ':' + k.ip : ''; })()}"></span><span class="nm">${esc(o.id)} <span class="mu">×${o.n}</span></span><input data-stk="${esc(o.id)}" type="number" min="1" max="8" value="${o.lv}" aria-label="Số tầng ${esc(o.id)}"></label>`).join('')}</div>` : '';
+  el.innerHTML = objH + whole + (fixed ? '' : layersHTML(c)) + stackH + detail + `<p class="note">Bấm đúp vào một object trên map để sửa riêng object đó.</p>`;
   if (!fixed) bindLayers(el, c);
+  el.querySelectorAll('[data-stk]').forEach(i => i.onchange = () => { const m = Math.max(1, Math.min(8, num(i.value) | 0)); pushUndo(); const k = stackByType(selC(), i.dataset.stk, m); toast(`${i.dataset.stk}: ${k} điểm → ${m} tầng`); reeval(true) });
   if ($('#reDraw')) $('#reDraw').onclick = () => startDraw({ editing: c.id });
   fillThumbs(el);
   if ($('#unC')) $('#unC').onclick = () => { pushUndo(); uncustomize(c); S.obj = null; reeval(true) };
