@@ -80,7 +80,7 @@ export function startDraw(opt = {}) {
   if (!S.L || !S.brief) { toast('Gen layout trước rồi mới vẽ'); return; }
   const prev = S.draw;
   const ed = opt.editing != null ? S.L.clumps.find(c => c.id === opt.editing) : null;
-  let items = prev?.items || (S.brief.sup[0] ? [{ key: 'S1', w: 1 }] : S.brief.goals[0] ? [{ key: 'G1', w: 1 }] : []);
+  const s0 = S.brief.sup.findIndex(o => !o.goal); let items = prev?.items || (s0 >= 0 ? [{ key: 'S' + (s0 + 1), w: 1 }] : S.brief.goals[0] ? [{ key: 'G1', w: 1 }] : []);
   let tool = opt.tool || prev?.tool || 'line', p = { ...DEF, ...(prev?.p || {}) }, ctrl = [];
   if (ed) {
     const keys = new Map(); slotsOf(ed).forEach(s => { const k = s.oid ? 'id:' + s.oid : s.r === 'F' ? null : s.r; if (k) keys.set(k, (keys.get(k) || 0) + 1); });

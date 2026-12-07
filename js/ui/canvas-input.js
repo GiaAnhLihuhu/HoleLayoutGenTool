@@ -44,7 +44,7 @@ function slotTip(e, x, z) {
 let rc = null;   // vị trí bấm chuột phải: thả tại chỗ = mở bảng thao tác nhanh, kéo = pan
 /* ---------- nút scale: chọn cụm → kéo biểu tượng ở góc khung để phóng to / thu nhỏ (số object tự tăng / giảm) ---------- */
 function selBoxW() { const cs = selC().filter(c => c.kind !== 'bomb' && c.kind !== 'haz'); if (!cs.length || !S.L) return null; const b = bboxOf(cs); return { ...b, cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2 }; }
-function handlePos(v, w, h) { const b = selBoxW(); if (!b) return null; const [x, y] = W2S(b.x1, b.z1, v, w, h); return { x: x + 12, y: y - 12, b }; }
+function handlePos(v, w, h) { const b = selBoxW(); if (!b) return null; const [x, y] = W2S(b.x1, b.z1, v, w, h); const [x0] = W2S(b.x0, b.z1, v, w, h); return { x: x + 12, y: y - 12, rx: x0 - 12, ry: y - 12, b }; }
 function selOverlay(g, w, h, v) {
   const hp = handlePos(v, w, h); if (!hp) return; const b = hp.b;
   if (drag && drag.mode === 'scaleH') {
@@ -52,10 +52,18 @@ function selOverlay(g, w, h, v) {
     g.save(); g.setLineDash([6, 4]); g.strokeStyle = '#ff7a00'; g.lineWidth = 2; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.setLineDash([]);
     g.fillStyle = '#ff7a00'; g.font = '700 13px "Be Vietnam Pro",sans-serif'; g.fillText('×' + f.toFixed(2), x1 + 8, y0 - 6); g.restore(); return;
   }
+  if (drag && drag.mode === 'rotH') {               // xem trước: khung xoay quanh tâm vùng chọn + góc
+    const a = rad(drag.deg || 0), ca = Math.cos(a), sa = Math.sin(a); const cs = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]].map(([x, z]) => { const dx = x - b.cx, dz = z - b.cz; return W2S(b.cx + dx * ca - dz * sa, b.cz + dx * sa + dz * ca, v, w, h) });
+    const [cx, cy] = W2S(b.cx, b.cz, v, w, h); g.save(); g.setLineDash([6, 4]); g.strokeStyle = '#ff7a00'; g.lineWidth = 2; g.beginPath(); cs.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cs[3][0], cs[3][1]); g.stroke(); g.fillStyle = '#ff7a00'; g.font = '700 13px "Be Vietnam Pro",sans-serif'; g.fillText((drag.deg > 0 ? '+' : '') + drag.deg + '°', cx + 8, cy - 8); g.restore(); return;
+  }
+  { const x = hp.rx, y = hp.ry; g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#3a5bd9'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.stroke();
+    g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 4.8, -2.6, 1.9); g.stroke(); const ex = x + 4.8 * Math.cos(1.9), ey = y + 4.8 * Math.sin(1.9); g.beginPath(); g.moveTo(ex - 3.2, ey - .4); g.lineTo(ex, ey); g.lineTo(ex + .6, ey - 3.4); g.stroke(); g.restore(); }
   g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#3a5bd9'; g.lineWidth = 2; g.beginPath(); g.arc(hp.x, hp.y, 10, 0, 7); g.fill(); g.stroke();
   g.strokeStyle = '#3a5bd9'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hp.x - 4.5, hp.y + 4.5); g.lineTo(hp.x + 4.5, hp.y - 4.5); g.moveTo(hp.x + 1, hp.y - 4.5); g.lineTo(hp.x + 4.5, hp.y - 4.5); g.lineTo(hp.x + 4.5, hp.y - 1); g.moveTo(hp.x - 1, hp.y + 4.5); g.lineTo(hp.x - 4.5, hp.y + 4.5); g.lineTo(hp.x - 4.5, hp.y + 1); g.stroke(); g.restore();
 }
 function hitHandle(e) { const r = cv.getBoundingClientRect(); const hp = handlePos(S.view, r.width, r.height); if (!hp) return null; return Math.hypot(e.clientX - r.left - hp.x, e.clientY - r.top - hp.y) < 13 ? hp.b : null; }
+function hitRot(e) { const r = cv.getBoundingClientRect(); const hp = handlePos(S.view, r.width, r.height); if (!hp) return null; return Math.hypot(e.clientX - r.left - hp.rx, e.clientY - r.top - hp.ry) < 13 ? hp.b : null; }
 
 /** Gắn sự kiện DOM — main.js gọi sau khi mọi module đã nạp. */
 export function init() {
@@ -66,6 +74,7 @@ export function init() {
     const pan = e.button === 1 || e.button === 2 || spaceDown;
     rc = e.button === 2 ? [e.clientX, e.clientY, x, z] : null;
     if (S.drawH && !pan) { S.drawH.down(e, x, z); return }
+    { const hr = !pan && !S.obj && hitRot(e); if (hr) { drag = { mode: 'rotH', cx: hr.cx, cz: hr.cz, a0: Math.atan2(z - hr.cz, x - hr.cx), deg: 0 }; draw(); return } }
     { const hb = !pan && hitHandle(e); if (hb) { drag = { mode: 'scaleH', cx: hb.cx, cz: hb.cz, d0: Math.max(.5, Math.hypot(x - hb.cx, z - hb.cz)), f: 1 }; draw(); return } }
     if (S.placing && !pan) { addItemAt(S.placing, +x.toFixed(2), +z.toFixed(2)); if (!e.shiftKey) { S.placing = null; cv.style.cursor = '' } return }
     if (S.obj && !pan && e.button === 0) {           // đang sửa object: Shift thêm, Ctrl/Cmd bỏ, kéo vùng trống để chọn vùng
@@ -89,7 +98,8 @@ export function init() {
     const rem = e.metaKey || e.ctrlKey; if (!e.shiftKey && !rem) S.sel.clear(); const r = cv.getBoundingClientRect(); drag = { mode: 'box', rem, bx: e.clientX - r.left, by: e.clientY - r.top }; box = [drag.bx, drag.by, drag.bx, drag.by]; renderInsp(); draw()
   });
   cv.addEventListener('pointermove', e => {
-    const [x, z] = s2w(e.clientX, e.clientY); S.mouse = [x, z]; if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.move(e, x, z); return } if (!drag) { slotTip(e, x, z); cv.style.cursor = hitHandle(e) ? 'nesw-resize' : (S.placing ? 'crosshair' : ''); return }
+    const [x, z] = s2w(e.clientX, e.clientY); S.mouse = [x, z]; if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.move(e, x, z); return } if (!drag) { slotTip(e, x, z); cv.style.cursor = hitRot(e) ? 'grab' : hitHandle(e) ? 'nesw-resize' : (S.placing ? 'crosshair' : ''); return }
+    if (drag.mode === 'rotH') { let d = (Math.atan2(z - drag.cz, x - drag.cx) - drag.a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180; drag.deg = e.altKey ? Math.round(d) : Math.round(d / 15) * 15; slotTip(null); draw(); return }
     if (drag.mode === 'scaleH') { drag.f = Math.max(.3, Math.min(4, Math.hypot(x - drag.cx, z - drag.cz) / drag.d0)); draw(); return } slotTip(null);
     if (drag.mode === 'obj') {
       const c = objC(); if (!c) return; let dx = x - drag.x, dz = z - drag.z; if (!e.altKey) { dx = Math.round(dx / .25) * .25; dz = Math.round(dz / .25) * .25 } if (!dx && !dz) return; if (!drag.moved) { pushUndo(); drag.moved = true }
@@ -105,7 +115,7 @@ export function init() {
   });
   cv.addEventListener('pointerup', e => {
     if (e.button === 2 && rc && Math.hypot(e.clientX - rc[0], e.clientY - rc[1]) < 5 && !S.draw) { drag = null; const [x, z] = [rc[2], rc[3]]; rc = null; openCtxMenu(e, x, z, hit(x, z)); return }
-    if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.up(e); return } if (!drag) return; if (drag.mode === 'scaleH') { const f = drag.f; drag = null; if (Math.abs(f - 1) > .02) act('grow', f); else draw(); return }
+    if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.up(e); return } if (!drag) return; if (drag.mode === 'rotH') { const d = drag.deg; drag = null; if (d) act('rot', d); else draw(); return } if (drag.mode === 'scaleH') { const f = drag.f; drag = null; if (Math.abs(f - 1) > .02) act('grow', f); else draw(); return }
     if (drag.mode === 'objbox') {
       const cr = cv.getBoundingClientRect(); const bx = box || [0, 0, 0, 0]; box = null; const m = drag; drag = null;
       if (Math.abs(bx[2] - bx[0]) < 5 && Math.abs(bx[3] - bx[1]) < 5) { if (!m.add && !m.rem) objClear(); renderInsp(); draw(); return }

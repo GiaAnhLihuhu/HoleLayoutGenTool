@@ -14,12 +14,14 @@ import { renderRight } from './right-panel.js';
 import { toast } from './toast.js';
 import { startDraw, stopDraw } from './draw-mode.js';
 import { newBlankLayout } from '../app/blank.js';
+import { openHiMenu } from './hi-filter.js';
 
 
 /** Gắn sự kiện DOM — main.js gọi sau khi mọi module đã nạp. */
 export function init(){
   document.querySelectorAll('#tb [data-l]').forEach(b=>b.onclick=()=>{S.lay[b.dataset.l]^=1;renderRight();draw()});
   document.querySelectorAll('[data-rr]').forEach(b=>b.onclick=()=>reroll(b.dataset.rr));
+  { const hb=$('#hiBtn'); hb.classList.toggle('on',S.hi.size>0); hb.querySelector('b').textContent=S.hi.size?' '+S.hi.size:''; hb.onclick=()=>openHiMenu(hb,draw); }
   $('#palBtn').onclick=()=>openPalette($('#palBtn'));
   $('#pasteMap').onclick=()=>pasteAt();
   document.querySelectorAll('[data-bomb]').forEach(b=>b.onclick=()=>{if(!S.L){toast('Gen layout trước');return}S.placing='bomb_'+b.dataset.bomb;cv.style.cursor='crosshair';toast('Bấm lên map để đặt bomb '+b.dataset.bomb+' · giữ Shift để đặt nhiều · Esc để thôi')});

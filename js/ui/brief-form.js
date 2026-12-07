@@ -1,5 +1,6 @@
 // ui/brief-form.js — Form brief bên trái: hiển thị, sửa goal / support, báo ID sai và lệch size.
 import { reeval } from '../app/generate.js';
+import { pushUndo } from '../app/history.js';
 import { GCOL, INC, PN, TAGS } from '../core/constants.js';
 import { $, esc } from '../core/dom.js';
 import { S, cost, maxStageTbl } from '../core/state.js';
@@ -7,6 +8,7 @@ import { clamp } from '../core/math.js';
 import { store } from '../core/store.js';
 import { num } from '../data/brief-parse.js';
 import { normBrief, setThemeFP } from '../data/catalog.js';
+import { realCounts } from './count-badge.js';
 import { MAXG, fillThumbs, goalPicker, openPicker, setGoal } from './picker.js';
 
 export function setBrief(b) { normBrief(b); S.brief = b; setThemeFP(b.theme); store.set('brief', b); renderBrief() }
@@ -35,8 +37,8 @@ export function renderBrief() {
   </div>
   <p class="note" style="margin:10px 0 4px">Bước 1: thêm mọi object của level vào All objects. Bước 2: bấm ★ để chọn object nào làm goal.</p>
   <h2>All objects</h2>
-  <table class="t bt"><thead><tr><th style="width:22px"></th><th data-tip="Mọi object có trên map: goal (tô màu, tag Gk) và support. Bấm để chọn từ Object Catalog.">Item</th><th style="width:56px" data-tip="Số lượng object của pack này.">SL</th><th style="width:36px" data-tip="Size (tier) của object, lấy cố định từ catalog.">Size</th><th style="width:28px"></th><th style="width:28px"></th></tr></thead><tbody>
-  ${b.sup.map((s, i) => { const gk = s.id ? b.goals.findIndex(g => g.id === s.id) : -1; return `<tr data-s="${i}"${gk >= 0 ? ` class="asgoal" style="--gc:${GCOL['G' + (gk + 1)]}"` : ''}><td class="mu" data-tip="${gk >= 0 ? `Object này đang được chọn làm goal G${gk + 1}. Xoá ở đây hoặc ở Goal là xoá cả hai.` : `Pack support thứ ${i + 1}`}">S${i + 1}${gk >= 0 ? `<b class="gtag">G${gk + 1}</b>` : ''}</td><td>${itemCell(s, 's' + i)}</td><td><input data-k="n" type="number" value="${s.n}"></td><td>${sizeCell(s)}</td><td>${gk >= 0 ? '' : `<button data-mkgoal="${i}" aria-label="Làm goal" data-tip="${b.goals.length >= MAXG ? 'Đã đủ ' + MAXG + ' goal' : 'Chọn object này làm goal'}" ${b.goals.length >= MAXG || !s.id ? 'disabled' : ''} style="min-height:26px;padding:0 5px">★</button>`}</td><td><button data-del="s${i}" aria-label="Xoá object" data-tip="Xoá object này" style="min-height:26px;padding:0 6px">×</button></td></tr>`; }).join('')}
+  <table class="t bt"><thead><tr><th style="width:22px"></th><th data-tip="Mọi object có trên map: goal (tô màu, tag Gk) và support. Bấm để chọn từ Object Catalog.">Item</th><th style="width:56px" data-tip="Số lượng theo brief (mục tiêu).">SL</th><th style="width:40px" data-tip="Số object này đang có trên map (đếm như file Unity, gồm cả filler dùng object này). Đỏ: nhiều hơn SL · vàng: ít hơn.">Map</th><th style="width:36px" data-tip="Size (tier) của object, lấy cố định từ catalog.">Size</th><th style="width:28px"></th><th style="width:28px"></th></tr></thead><tbody>
+  ${b.sup.map((s, i) => { const gk = s.id ? b.goals.findIndex(g => g.id === s.id) : -1; return `<tr data-s="${i}"${gk >= 0 ? ` class="asgoal" style="--gc:${GCOL['G' + (gk + 1)]}"` : ''}><td class="mu" data-tip="${gk >= 0 ? `Object này đang được chọn làm goal G${gk + 1}. Xoá ở đây hoặc ở Goal là xoá cả hai.` : `Pack support thứ ${i + 1}`}">S${i + 1}${gk >= 0 ? `<b class="gtag">G${gk + 1}</b>` : ''}</td><td>${itemCell(s, 's' + i)}</td><td><input data-k="n" type="number" value="${s.n}"></td><td class="mapn" data-mid="${esc(s.id || '')}"></td><td>${sizeCell(s)}</td><td>${gk >= 0 ? '' : `<button data-mkgoal="${i}" aria-label="Làm goal" data-tip="${b.goals.length >= MAXG ? 'Đã đủ ' + MAXG + ' goal' : 'Chọn object này làm goal'}" ${b.goals.length >= MAXG || !s.id ? 'disabled' : ''} style="min-height:26px;padding:0 5px">★</button>`}</td><td><button data-del="s${i}" aria-label="Xoá object" data-tip="Xoá object này" style="min-height:26px;padding:0 6px">×</button></td></tr>`; }).join('')}
   </tbody></table>
   <button id="addSup" class="sm" style="margin-top:4px;min-height:28px" data-tip="Thêm object từ Object Catalog">+ Object</button>
   <h2>Goal <span class="mu sm" style="font-weight:400">· chọn từ All objects</span></h2>
@@ -55,18 +57,18 @@ export function renderBrief() {
   </div>
   <label style="margin-top:6px" data-tip="Chỉ đặt một marker tím để ghi chú vị trí. Không sinh vật cản thật; debuff chạy runtime trong Unity.">Hazards (marker)<input data-b="haz" value="${esc(b.haz)}"></label>
   <label style="margin-top:6px" data-tip="Ghi chú, được lưu vào file layout.">Notes<input data-b="notes" value="${esc(b.notes)}"></label>`;
-  fillThumbs(el);
+  fillThumbs(el); updateMapCol();
   el.querySelectorAll('[data-b]').forEach(i => i.onchange = () => { const k = i.dataset.b; b[k] = i.type === 'number' ? num(i.value) : k === 'level' && /^\d+$/.test(i.value.trim()) ? +i.value.trim() : i.value.trim(); if (k === 'theme') { setThemeFP(b.theme); } store.set('brief', b); if (k === 'theme') renderBrief(); reeval() });
   el.querySelectorAll('[data-bb]').forEach(i => i.onchange = () => { b.bomb[i.dataset.bb] = num(i.value); store.set('brief', b); reeval() });
   el.querySelectorAll('[data-bp]').forEach(i => i.onchange = () => { b.place[i.dataset.bp] = num(i.value); store.set('brief', b); reeval() });
   el.querySelectorAll('tr[data-g],tr[data-s]').forEach(tr => {
     const arr = tr.dataset.g != null ? b.goals : b.sup; const o = arr[+(tr.dataset.g ?? tr.dataset.s)];
-    tr.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { const k = i.dataset.k; o[k] = k === 'n' ? num(i.value) : i.value;
+    tr.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { const k = i.dataset.k; if (S.L) pushUndo(); o[k] = k === 'n' ? num(i.value) : i.value;
       if (k === 'n' && o.id) b.goals.concat(b.sup).forEach(x => { if (x.id === o.id) x.n = o.n; }); store.set('brief', b); renderBrief(); reeval() });
   });
   el.querySelectorAll('[data-del]').forEach(x => x.onclick = () => {
     // Xoá một bên là xoá cả hai: object vừa là goal vừa là support thì bỏ ở cả Goal lẫn Support.
-    const v = x.dataset.del; const id = (v[0] === 'g' ? b.goals : b.sup)[+v.slice(1)]?.id;
+    if (S.L) pushUndo(); const v = x.dataset.del; const id = (v[0] === 'g' ? b.goals : b.sup)[+v.slice(1)]?.id;
     const gone = new Set([v[0] === 'g' ? 'G' + (+v.slice(1) + 1) : 'S' + (+v.slice(1) + 1)]);
     if (id) { b.goals.forEach((g, i) => g.id === id && gone.add('G' + (i + 1))); b.sup.forEach((o, i) => o.id === id && gone.add('S' + (i + 1))); }
     const map = {}; let gi = 0, si = 0;
@@ -95,7 +97,10 @@ export function syncGoalRows(b) {
 /** Max hole size: cho hố ăn hết object trong All objects (object nào vừa size hố thì ăn, lớn lên rồi ăn tiếp),
  *  điểm theo INC, lên stage theo bảng stage. Hố size = stage + 1. Max goal size = size lớn nhất trong goal. */
 export function calcHole(b) {
-  const items = b.sup.filter(o => o.id && o.n > 0).map(o => [o.size || 1, o.n]).sort((x, y) => x[0] - y[0]);
+  // Có map: tính trên object thật của map (gồm filler). Chưa có map: tính theo SL trong All objects.
+  let items; if (S.L) { const m = {}; realCounts().sizes.forEach(t => { m[t] = (m[t] || 0) + 1 }); items = Object.entries(m).map(([t, n]) => [+t, n]); }
+  else items = b.sup.filter(o => o.id && o.n > 0).map(o => [o.size || 1, o.n]);
+  items.sort((x, y) => x[0] - y[0]);
   let s = 0, col = 0, i = 0; const top = maxStageTbl();
   while (i < items.length && items[i][0] <= s + 1) {
     col += INC[clamp(items[i][0], 1, 11)] * items[i][1]; i++;
@@ -103,6 +108,16 @@ export function calcHole(b) {
   }
   b._left = items.slice(i).reduce((a, x) => a + x[1], 0);
   b.maxHole = s + 1; b.reqHole = b.goals.reduce((a, g) => Math.max(a, g.id ? g.size || 0 : 0), 0);
+}
+
+/** Cột Map ở All objects + ô Max hole / Max goal: cập nhật mỗi lần map đổi (renderRight gọi). */
+export function updateMapCol() {
+  const b = S.brief, el = $('#briefForm'); if (!b || !el) return; const { n, f } = realCounts();
+  el.querySelectorAll('td.mapn').forEach(td => { const id = td.dataset.mid; const o = b.sup.find(x => x.id === id); if (!S.L || !id || !o) { td.textContent = '—'; td.className = 'mapn'; return }
+    const m = n[id] || 0; td.textContent = m; td.className = 'mapn ' + (m > o.n ? 'over' : m < o.n ? 'under' : '');
+    td.dataset.tip = `Trên map: ${m}${f[id] ? ` (trong đó ${f[id]} là filler dùng object này)` : ''} · SL brief: ${o.n}`; });
+  calcHole(b); const out = el.querySelectorAll('output.calc');
+  if (out[0]) out[0].innerHTML = b.maxHole + (b._left ? ' <i>!</i>' : ''); if (out[1]) { out[1].textContent = b.reqHole || '—'; out[1].classList.toggle('bad', b.reqHole > b.maxHole) }
 }
 
 /** Đổi tên vai trò trên map sau khi xoá goal / support (G3 → G2, vai trò bị xoá → filler F). */

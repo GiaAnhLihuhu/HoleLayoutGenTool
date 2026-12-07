@@ -15,6 +15,8 @@ import { closePicker } from './picker.js';
 import { toast } from './toast.js';
 
 export const PAL = { combo: ['flower5', 'sframe', 'dia2', 'eye', 'boxL', 'bars', 'fort', 'firework', 'tguard', 'guard', 'gift', 'mask', 'cage', 'fence', 'stitch'], pat: ['ring', 'dring', 'conc', 'grid', 'rows', 'diag', 'tri', 'arc', 'frame', 'spiral', 'flower', 'sunburst', 'pile', 'bubble', 'diamond', 'cross', 'hex', 'striped', 'star', 'heart'], other: ['tower', 'bomb-L', 'bomb-M', 'bomb-S', 'haz'] };
+/** Vai trò support thứ k (bỏ qua dòng đã làm goal); không có thì filler. */
+const supRole = k => { const r = (S.brief?.sup || []).map((o, i) => o.goal ? null : 'S' + (i + 1)).filter(Boolean); return r[k] || r[0] || 'F' };
 export function palPools() { return { P: (S.brief?.sup || []).map((s, i) => ({ role: 'S' + (i + 1), t: s.size, left: s.goal ? 0 : 9999 })).filter(p => p.left), F: { left: 9999 } } }
 export function comboLayers(v, seed) { const { P, F } = palPools(); const rng = mulberry(seed || 7); const pick = a => a[Math.floor(rng() * a.length)]; return UB[v]({ P, F, rng, pick, tp: 2 }, null) }
 export const PREV = new Map();
@@ -53,8 +55,8 @@ export function addItemAt(v, x, z) {
 export function addItem(v, x, z) {
   const L = S.L; if (!L) return; pushUndo(); const id = newId(); if (x == null) { x = S.view.x; z = S.view.z } const base = { id, ops: [], kp: 1.05, rot: 0, locked: false, sd: id, cx: +x.toFixed(2), cz: +z.toFixed(2), did: 0, uid: Math.max(0, ...L.clumps.map(c => c.uid | 0)) + 1, utype: 'added' };
   let c; if (v.startsWith('bomb')) { const sz = v.slice(5); c = { ...base, kind: 'bomb', pat: 'bomb', n: 1, tier: 1, role: 'B', size: sz, bk: 'B1', name: 'Bomb ' + sz + ' · B1' } }
-  else if (v === 'tower') c = { ...base, kind: 'unit', pat: 'tower', n: 3, tier: 2, role: S.brief.sup[1] ? 'S2' : 'F', name: 'Tower ×3' };
+  else if (v === 'tower') c = { ...base, kind: 'unit', pat: 'tower', n: 3, tier: 2, role: supRole(1), name: 'Tower ×3' };
   else if (v === 'haz') c = { ...base, kind: 'haz', pat: 'haz', n: 1, tier: 1, role: 'H', name: 'Hazard' };
-  else c = { ...base, kind: 'unit', pat: v, n: Math.max(MINN[v] || 6, 12), tier: 1, role: S.brief.sup[0] ? 'S1' : 'F', name: PN[v] };
+  else c = { ...base, kind: 'unit', pat: v, n: Math.max(MINN[v] || 6, 12), tier: 1, role: supRole(0), name: PN[v] };
   c.ax = c.cx; c.az = c.cz; L.clumps.push(c); S.sel = new Set([c.id]); reeval(true)
 }

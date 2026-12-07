@@ -23,5 +23,5 @@ export function renderRight() {
   $('#sInfo').innerHTML = `${ev.total.toLocaleString('vi-VN')} slot · ${ev.units.length} unit (${ev.lms} landmark) · template ${esc(TPL[S.L.tpl] || S.L.tpl)} · seed ${S.L.seed}` +
     (ov ? ` · <a href="#" id="ovFix" style="color:var(--red);font-weight:600" data-tip="Object đè nhau khi import Unity (theo kích thước collider thật). Bấm để gỡ đè.">${ov} cặp đè · Gỡ đè</a>` : ' · không đè');
   const of = $('#ovFix'); if (of) of.onclick = e => { e.preventDefault(); fixOverlaps(); };
-  drawGrowth(); renderInsp(); renderCountBadge();
+  drawGrowth(); renderInsp(); renderCountBadge(); import('./brief-form.js').then(m => m.updateMapCol());
 }

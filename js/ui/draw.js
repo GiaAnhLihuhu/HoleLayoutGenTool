@@ -8,6 +8,7 @@ import { BSCALE, bboxOf, hull, regionOf } from '../gen/layout-util.js';
 import { radOf, slotsOf } from '../gen/patterns.js';
 import { box } from './canvas-input.js';
 import { objHas, roleItem } from './edit-object.js';
+import { hiBomb, hiMatch, hiOn } from './hi-filter.js';
 import { chunk } from './picker.js';
 
 export const cv = $('#cv');
@@ -93,11 +94,16 @@ export function drawMap(g, w, h, v, opt = {}) {
   for (const c of L.clumps) {
     if (c.kind === 'bomb' || c.kind === 'haz') continue; const ss = slotsOf(c);
     if (c.kind === 'path' && ss.length > 1 && c.name !== 'Breadcrumb') { g.strokeStyle = dark ? 'rgba(255,255,255,.35)' : 'rgba(60,60,60,.45)'; g.lineWidth = 1; g.beginPath(); ss.forEach((s, i) => { const [x, y] = T(s.x, s.z); i ? g.lineTo(x, y) : g.moveTo(x, y) }); g.stroke() }
+    const hion = opt.sel !== false && hiOn();
     if (c.kind === 'tower') {
-      const s = ss[0]; const [x, y] = T(s.x, s.z); const rr = Math.max(6, FP(s.t) / 2 * sc); g.fillStyle = /^G/.test(c.role) ? GCOL[c.role] : supCol(s.t); g.strokeStyle = '#1b1b1b'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(x, y - rr); g.lineTo(x + rr, y + rr * .8); g.lineTo(x - rr, y + rr * .8); g.closePath(); g.fill(); g.stroke(); g.fillStyle = dark ? '#fff' : '#111'; g.font = '700 12px "Be Vietnam Pro",sans-serif'; g.textAlign = 'left'; g.fillText('×' + c.n, x + rr + 3, y + 4); continue
+      const s = ss[0]; g.globalAlpha = hion && !hiMatch(s, c, c.n | 0) ? .18 : 1; const [x, y] = T(s.x, s.z); const rr = Math.max(6, FP(s.t) / 2 * sc); g.fillStyle = /^G/.test(c.role) ? GCOL[c.role] : supCol(s.t); g.strokeStyle = '#1b1b1b'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x, y - rr); g.lineTo(x + rr, y + rr * .8); g.lineTo(x - rr, y + rr * .8); g.closePath(); g.fill(); g.stroke(); g.fillStyle = dark ? '#fff' : '#111'; g.font = '700 12px "Be Vietnam Pro",sans-serif'; g.textAlign = 'left'; g.fillText('×' + c.n, x + rr + 3, y + 4); g.globalAlpha = 1; continue
     }
+    /* Xếp tầng: các slot trùng vị trí chỉ vẽ tầng trên cùng + badge ×N. */
+    const stk = new Map(); for (const s of ss) { const k = s.x.toFixed(2) + ',' + s.z.toFixed(2); const o = stk.get(k); if (o) { o.n++; if (s.l > o.top) o.top = s.l } else stk.set(k, { n: 1, top: s.l || 0 }) }
     for (const s of ss) {
+      const st = stk.get(s.x.toFixed(2) + ',' + s.z.toFixed(2)); if (st.n > 1 && (s.l || 0) < st.top) continue;
+      g.globalAlpha = hion && !hiMatch(s, c, st.n) ? .18 : 1;
       const [x, y] = T(s.x, s.z); const rr = Math.max(1.2, FP(s.t) / 2 * sc * .92);
       if (/^G/.test(s.r)) { g.fillStyle = GCOL[s.r] || '#e5383b'; g.strokeStyle = '#1b1b1b'; g.lineWidth = Math.max(1, Math.min(2, sc * .18)) }
       else if (s.r === 'F') { g.fillStyle = dark ? '#55544f' : '#ece6d8'; g.strokeStyle = dark ? '#8a887e' : '#a59d89'; g.lineWidth = 1 }
@@ -115,8 +121,10 @@ export function drawMap(g, w, h, v, opt = {}) {
         if (shown) { const lab = (s.r === 'F' ? '' : s.r + ' · ') + s.t; const w = g.measureText(lab).width + 6; g.fillStyle = /^G/.test(s.r) ? GCOL[s.r] : '#3d3a33'; g.fillRect(x - w / 2, y + rr - fs - 1, w, fs + 2); g.fillStyle = '#fff'; g.fillText(lab, x, y + rr - 2) }
         else { g.fillStyle = /^G/.test(s.r) ? '#fff' : (s.t >= 5 ? '#fff' : '#222'); g.fillText(String(s.t), x, y + fs * .36) }
       }
+      if (st.n > 1 && rr >= 3) { const lab = '×' + st.n; const fs = Math.round(clamp(rr * .55, 9, 12)); g.font = `700 ${fs}px "Be Vietnam Pro",sans-serif`; const bw = g.measureText(lab).width + 6, bx = x + rr * .7, by = y - rr * .7 - fs; g.fillStyle = '#1b1b1b'; g.beginPath(); g.roundRect ? g.roundRect(bx - 2, by, bw, fs + 3, 4) : g.rect(bx - 2, by, bw, fs + 3); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(lab, bx + 1, by + fs) }
       if (S.obj && objHas(c.id, s.i)) { g.strokeStyle = '#ff7a00'; g.lineWidth = S.obj.id === c.id && S.obj.i === s.i ? 3.5 : 2.5; g.beginPath(); g.arc(x, y, rr + 4, 0, TAU); g.stroke() }
     }
+    g.globalAlpha = 1;
     if (c.custom && !c.draw && !c.autoFix) { const b0 = bboxOf([c]); const [a1, b1] = T(b0.x0, b0.z1); g.save(); g.fillStyle = '#ff7a00'; g.font = '700 10px "Be Vietnam Pro",sans-serif'; g.textAlign = 'left'; g.fillText('đã sửa tay', a1, b1 - 4); g.restore() }
     if (c.pat === 'pile' && c.kind !== 'fill') { const [x, y] = T(c.cx, c.cz); g.save(); g.setLineDash([4, 4]); g.strokeStyle = dark ? '#ccc' : '#555'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, radOf(c) * sc + 4, 0, TAU); g.stroke(); g.restore() }
     if (c.kind === 'open') { const [x, y] = T(c.cx, c.cz); g.strokeStyle = '#1f8a3b'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, radOf(c) * sc + 5, 0, TAU); g.stroke(); g.fillStyle = '#1f8a3b'; g.font = '700 12px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center'; g.fillText('OPEN', x, y - radOf(c) * sc - 10) }
@@ -127,12 +135,14 @@ export function drawMap(g, w, h, v, opt = {}) {
     if (bad.has(c.id) && opt.hatch !== false) { const [x, y] = T(c.cx, c.cz); g.fillStyle = hp; g.globalAlpha = .55; g.beginPath(); g.arc(x, y, radOf(c) * sc + 3, 0, TAU); g.fill(); g.globalAlpha = 1 }
   }
   for (const c of L.clumps) {
+    g.globalAlpha = (c.kind === 'bomb' || c.kind === 'haz') && opt.sel !== false && hiOn() && !hiBomb(c) ? .18 : 1;
     if (c.kind === 'bomb') {
       const [x, y] = T(c.cx, c.cz); const rr = Math.max(7, .6 * BSCALE[c.size] * sc); g.strokeStyle = '#d62f2f'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - rr, y - rr); g.lineTo(x + rr, y + rr); g.moveTo(x + rr, y - rr); g.lineTo(x - rr, y + rr); g.stroke();
       g.fillStyle = '#d62f2f'; g.font = '700 12px "Be Vietnam Pro",sans-serif'; g.textAlign = 'left'; g.fillText(c.size, x + rr + 2, y - rr + 4); if (bad.has(c.id)) { g.beginPath(); g.arc(x, y, rr + 4, 0, TAU); g.stroke() }
     }
     if (c.kind === 'haz') { const [x, y] = T(c.cx, c.cz); g.fillStyle = '#8e44ad'; g.beginPath(); regPoly(6, Math.max(8, 1.2 * sc), 0).forEach(([a, b], i) => i ? g.lineTo(x + a, y + b) : g.moveTo(x + a, y + b)); g.closePath(); g.fill() }
   }
+  g.globalAlpha = 1;
   /* holes */
   if (ev && S.holes && S.holes.length && opt.holes !== false && S.focus === 'EMPTY_AREA') { g.strokeStyle = 'rgba(214,47,47,.6)'; g.setLineDash([3, 3]); g.lineWidth = 1; S.holes.forEach(h => { const [x, y] = T(h.x, h.z); g.beginPath(); g.arc(x, y, h.c * sc, 0, TAU); g.stroke() }); g.setLineDash([]) }
   /* selection */
@@ -154,7 +164,7 @@ export function fit() { if (!S.L) return; const b = bboxOf(S.L.clumps); const r 
 export function renderLegend() {
   const L = [['<span class="chip" style="background:#e5383b;outline:1.5px solid #111"></span>', 'Goal G1'], ['<span class="chip" style="background:#f48c06;outline:1.5px solid #111"></span>', 'G2'], ['<span class="chip" style="background:#2a9d47;outline:1.5px solid #111"></span>', 'G3'], ['<span class="chip" style="background:#1f6feb;outline:1.5px solid #111"></span>', 'G4'], ['<span class="chip" style="background:#8e44ad;outline:1.5px solid #111"></span>', 'G5'],
   ['<span class="chip" style="background:' + supCol(1) + ';outline:1px solid #888"></span>', 'Support (đậm dần theo tier)'], ['<span class="chip" style="background:#ece6d8;outline:1px dashed #a59d89"></span>', 'Filler / path (ngoài brief)'],
-  ['<b>▲×N</b>', 'Tower N tầng'], ['<b style="color:#d62f2f">✕ L/M/S</b>', 'Bomb'], ['<span class="chip" style="background:#8e44ad;border-radius:2px"></span>', 'Hazard (marker)'],
+  ['<b>▲×N</b>', 'Tower N tầng'], ['<b style="background:#1b1b1b;color:#fff;border-radius:4px;padding:0 3px">×N</b>', 'Xếp N tầng (thấy tầng trên cùng)'], ['<b style="color:#d62f2f">✕ L/M/S</b>', 'Bomb'], ['<span class="chip" style="background:#8e44ad;border-radius:2px"></span>', 'Hazard (marker)'],
   ['<span class="chip" style="background:#111"></span>', 'Spawn (xuất ra 0,0,0)'], ['<span class="chip" style="border:3px solid #1f8a3b;background:none"></span>', 'Vòng mở màn'],
   ['<span class="chip" style="background:#efe4c8;border-radius:2px;outline:1px solid #bbb"></span>', 'Đất Unity 16 m'], ['<span class="chip" style="background:#f3c08a;border-radius:2px"></span>', 'Cầu nối'], ['<b style="font-size:10px">S1</b>', 'Số trên chấm = size · zoom sát: ảnh object · rê chuột: tên object']];
   $('#legend').innerHTML = L.map(([a, b]) => `<div>${a}<span>${b}</span></div>`).join(''); $('#legend').hidden = !S.lay.K

@@ -4,6 +4,7 @@ import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { store } from '../core/store.js';
 import { slotsOf } from '../gen/patterns.js';
+import { fillerId } from '../data/catalog.js';
 
 /** Đếm theo vai trò G/S; object riêng trùng ID của brief cũng tính vào vai trò đó. */
 export function mapCounts() {
@@ -11,6 +12,16 @@ export function mapCounts() {
   const byId = new Map(); B.goals.forEach((g, i) => g.id && byId.set(g.id, 'G' + (i + 1))); B.sup.forEach((o, i) => o.id && !byId.has(o.id) && byId.set(o.id, 'S' + (i + 1)));
   for (const c of S.L.clumps) { if (c.kind === 'bomb' || c.kind === 'haz') continue; for (const s of slotsOf(c)) { const r = s.oid ? byId.get(s.oid) : (s.r !== 'F' ? s.r : null); if (r) n[r] = (n[r] || 0) + 1; } }
   return n;
+}
+/** Đếm thật trên map theo object ID (giống file Unity): object riêng → vai trò → filler. f = phần đến từ filler. */
+export function realCounts() {
+  const B = S.brief; const n = {}, f = {}, sizes = []; if (!S.L || !B) return { n, f, sizes };
+  const rid = r => r && r[0] === 'G' ? B.goals[+r.slice(1) - 1]?.id : r && r[0] === 'S' ? B.sup[+r.slice(1) - 1]?.id : null;
+  for (const c of S.L.clumps) { if (c.kind === 'bomb' || c.kind === 'haz') continue; for (const s of slotsOf(c)) {
+    let id = s.oid || rid(s.r); if (!id) { id = fillerId(B, s.t); if (id) f[id] = (f[id] || 0) + 1; }
+    if (id) n[id] = (n[id] || 0) + 1; sizes.push(S.byId.get(id)?.pts || s.t || 1);
+  } }
+  return { n, f, sizes };
 }
 export function renderCountBadge() {
   let el = $('#cntBadge'); const st = $('#stage'); if (!st) return;

@@ -154,3 +154,27 @@ Ghi lại mọi thay đổi trong thư mục này, mới nhất ở trên.
 - Kéo một object đã chọn thì di chuyển cả nhóm. Bấm vùng trống (không kéo) hoặc Esc để thoát.
 - Inspector khi chọn ≥ 2 object: đổi vai trò, đổi object (catalog), bỏ object riêng, xoá hàng loạt (Delete).
 - Files: `js/ui/edit-object.js` (S.objs, objList/objPick/objEach/objClear, objDelete nhiều object), `js/ui/canvas-input.js`, `js/ui/inspector.js`, `js/ui/draw.js`.
+
+## 2026-12-07 (17) — Ký hiệu xếp tầng trên map + bộ lọc con mắt
+- Điểm có nhiều object chồng nhau (tower trong combo Firework / T-guard, object sửa tay có tầng) giờ chỉ vẽ tầng trên cùng kèm badge đen **×N** ở góc. Cụm Tower đứng riêng vẫn là ▲×N. Thêm dòng vào bảng Ký hiệu.
+- Nút **Lọc** (con mắt) trên toolbar: chọn một hay nhiều nhóm — Xếp tầng, Goal, Support, Filler, Object riêng, Đang chọn, Bomb/hazard. Object thuộc nhóm bật giữ nguyên, phần còn lại làm mờ (không ẩn). Nút hiện số nhóm đang bật; "Tắt lọc" để bỏ. Lựa chọn được nhớ. Ảnh PNG xuất không bị làm mờ.
+- Files: `js/ui/hi-filter.js` (mới), `js/ui/draw.js`, `js/ui/toolbar.js`, `index.html`, `css/canvas.css`.
+
+## 2026-12-07 (18) — Đổi object trong cụm → tự thêm vào All objects
+- Object được đổi riêng (Đổi object… của 1 hay nhiều object, đổi object của lớp, của vòng mở màn) mà chưa có trong brief sẽ tự thêm thành một dòng All objects (cờ drawn), SL = số object đó đang có trên map.
+- SL của dòng drawn đếm theo object thật của từng slot; về 0 (đổi lại / xoá / Undo) thì dòng tự bỏ, vai trò trên map được đánh số lại.
+- Files: `js/ui/brief-sync.js`.
+
+## 2026-12-07 (19) — Tay cầm xoay cụm
+- Chọn cụm: ngoài nút scale ở góc trên phải, có thêm nút xoay (mũi tên vòng) ở góc trên trái khung chọn. Nắm kéo quanh tâm để xoay; snap 15°, giữ Alt để xoay từng 1°. Xem trước khung xoay + số độ, thả chuột mới áp dụng (Undo được). Vòng mở màn và cụm khoá không xoay.
+- Files: `js/ui/canvas-input.js`.
+
+## 2026-12-07 (20) — Soát đồng bộ brief ↔ map ↔ Unity
+Chạy bộ kiểm tra bất biến (`tests/sync-invariants.js`) qua 25 thao tác (★, đổi/xoá goal, xoá dòng, đổi object, undo/redo, sinh lại, palette, bomb, copy/paste, vẽ, sửa object, layout trống). Lỗi tìm thấy và đã sửa:
+- **Undo/redo chỉ lưu map, không lưu brief** → undo sau khi xoá goal / ★ / đổi object làm vai trò trên map trỏ sai dòng. Giờ mỗi bước undo lưu cả map + brief (`js/app/history.js`); các thao tác ở All objects / Goal (★, đổi goal, xoá, đổi object, sửa SL) đều Undo được.
+- **★ một object đang là support**: các object đó trên map vẫn mang vai trò S → badge đếm 0 goal nhưng file Unity tính hết là goal. Giờ đổi vai trò S → G trên map; đổi goal sang object khác thì hai vai trò đổi chỗ (`setGoal`).
+- **Palette / vẽ mặc định dùng S1** kể cả khi S1 đã là goal → thêm object mang vai trò dòng goal. Giờ lấy dòng support đầu tiên không phải goal. Thêm lưới an toàn trong `brief-sync.js`: vai trò S của dòng goal tự chuyển về G.
+- **Đổi object ở All objects sang ID đã có** tạo hai dòng trùng ID. Giờ báo và chặn.
+- **Cột Map mới** ở All objects: số object thật trên map (đếm giống file Unity, gồm filler dùng object đó), đỏ = nhiều hơn SL, vàng = ít hơn; tự cập nhật mỗi lần map đổi.
+- **Max hole size** khi đã có map: tính trên object thật của map (gồm filler); chưa có map thì theo SL. Cập nhật cùng cột Map.
+- Files: `js/app/history.js`, `js/ui/picker.js`, `js/ui/brief-form.js`, `js/ui/count-badge.js` (realCounts), `js/ui/right-panel.js`, `js/ui/brief-sync.js`, `js/ui/palette.js`, `js/ui/draw-mode.js`, `css/panels.css`, `tests/sync-invariants.js` (mới).

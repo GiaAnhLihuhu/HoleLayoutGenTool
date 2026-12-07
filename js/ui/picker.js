@@ -5,7 +5,7 @@ import { $, esc } from '../core/dom.js';
 import { clamp } from '../core/math.js';
 import { S } from '../core/state.js';
 import { store } from '../core/store.js';
-import { renderBrief } from './brief-form.js';
+import { remapRoles, renderBrief } from './brief-form.js';
 import { ICEXPAND, ICSHRINK } from './icons.js';
 import { toast } from './toast.js';
 import { hideTip } from './tooltip.js';
@@ -61,19 +61,24 @@ export function goalPicker(btn, i) {
 }
 export function setGoal(i, id) {
   const b = S.brief; const c = S.byId.get(id); const src = b.sup.find(o => o.id === id); if (!c || !src) return;
-  if (i < 0) { if (b.goals.length >= MAXG) return; b.goals.push({ id, n: src.n || 10, size: c.pts, sheet: src.sheet || c.pts, pat: '' }); }
-  else { const g = b.goals[i]; const old = g.size; g.id = id; g.size = c.pts; g.n = src.n || g.n; const role = 'G' + (i + 1);
-    if (S.L && old !== c.pts) { pushUndo(); S.L.clumps.forEach(k => { if (k.role === role) k.tier = c.pts; if (k.wrap && k.wrap.role === role) k.wrap.t = c.pts; if (k.alt && k.alt.role === role) k.alt.t = c.pts; (k.rings || []).forEach(r => { if (r.role === role) r.t = c.pts }) }); } }
+  pushUndo(); const k = 'S' + (b.sup.indexOf(src) + 1);
+  // Object trên map đang là support của dòng này → chuyển sang vai trò goal (Unity tính mọi prop cùng ID là goal).
+  if (i < 0) { if (b.goals.length >= MAXG) return; b.goals.push({ id, n: src.n || 10, size: c.pts, sheet: src.sheet || c.pts, pat: '' }); remapRoles({ [k]: 'G' + b.goals.length }); }
+  else { const g = b.goals[i]; const old = g.size; const role = 'G' + (i + 1); const oldRow = b.sup.findIndex(o => o.id === g.id);
+    remapRoles({ [k]: role, [role]: oldRow >= 0 ? 'S' + (oldRow + 1) : 'F' }); g.id = id; g.size = c.pts; g.n = src.n || g.n;
+    if (S.L && old !== c.pts) { S.L.clumps.forEach(k => { if (k.role === role) k.tier = c.pts; if (k.wrap && k.wrap.role === role) k.wrap.t = c.pts; if (k.alt && k.alt.role === role) k.alt.t = c.pts; (k.rings || []).forEach(r => { if (r.role === role) r.t = c.pts }) }); } }
   store.set('brief', b); renderBrief(); reeval(true)
 }
 export function closePicker() { const d = $('#pick'); if (d) d.remove(); const pl = $('#pal'); if (pl) pl.remove(); if (pk) { removeEventListener('pointerdown', pk); pk = null } hideTip() }
 export function pickItem(key, id) {
   const b = S.brief; const i = +key.slice(1); const o = (key[0] === 'g' ? b.goals : b.sup)[i]; const c = S.byId.get(id); if (!c) return;
+  if (key[0] === 's' && id !== o.id && b.sup.some(x => x.id === id)) { toast(id + ' đã có trong All objects. Sửa SL ở dòng đó thay vì thêm dòng trùng.'); return }
+  if (S.L) pushUndo();
   const old = o.size; const oldId = o.id; o.id = id; o.size = c.pts;
   // Goal và dòng All objects cùng ID là một: đổi bên này thì bên kia đổi theo.
   if (oldId && key[0] === 's' && o.goal) b.goals.concat(b.sup).forEach(x => { if (x.id === oldId) { x.id = id; x.size = c.pts; } }); const role = (key[0] === 'g' ? 'G' : 'S') + (i + 1);
   if (S.L && old !== c.pts) {
-    pushUndo(); S.L.clumps.forEach(k => { if (k.role === role) k.tier = c.pts; if (k.wrap && k.wrap.role === role) k.wrap.t = c.pts; if (k.alt && k.alt.role === role) k.alt.t = c.pts; (k.rings || []).forEach(g => { if (g.role === role) g.t = c.pts }) });
+    S.L.clumps.forEach(k => { if (k.role === role) k.tier = c.pts; if (k.wrap && k.wrap.role === role) k.wrap.t = c.pts; if (k.alt && k.alt.role === role) k.alt.t = c.pts; (k.rings || []).forEach(g => { if (g.role === role) g.t = c.pts }) });
     toast(`${role} đổi size ${old} → ${c.pts}. Các cụm ${role} đã cập nhật; nên Gen lại để bố cục chuẩn.`)
   }
   store.set('brief', b); renderBrief(); reeval(true)
