@@ -242,3 +242,19 @@ Chạy bộ kiểm tra bất biến (`tests/sync-invariants.js`) qua 25 thao tá
   - cụm vẽ tay: giãn điểm điều khiển rồi vẽ lại.
 - Vai trò, object riêng, số tầng, hướng của mỗi điểm mới lấy theo điểm gốc gần nhất. Lớp chuyển sang dạng điểm tự do (không hiện nhãn "đã sửa tay"). Cụm khoá, vòng mở màn, bomb không giãn.
 - Files: `js/ui/transform.js`, `js/ui/canvas-input.js`.
+
+## 2026-12-08 (33) — Sửa lỗi object "nhảy" sang loại khác khi sửa cụm gần nhau
+Nguyên nhân và cách sửa:
+- **Đồng bộ brief đổi nhầm cụm sửa tay**: bước gắn object vẽ vào All objects chạy cho mọi lớp dạng điểm tự do (kể cả lớp vừa bấm đúp sửa), đổi vai trò từng điểm và ghi đè vai trò cả lớp bằng vai trò điểm đầu tiên → cụm Cherry thành Kiwi. Giờ chỉ chạy cho cụm vẽ tay (`js/ui/brief-sync.js`).
+- **Đổi vai trò không làm mới bộ nhớ đệm**: `remapRoles` đổi vai trò từng điểm nhưng không tăng `ver`, map vẫn vẽ vai trò cũ rồi "nhảy" khi có thao tác khác. Giờ tăng `ver` (`js/ui/brief-form.js`).
+- **Bảng lớp với lớp đã sửa tay**: đổi vai trò / object ở bảng lớp chỉ đổi thông tin chung của lớp, còn map đọc theo từng điểm → chọn lại không ăn. Giờ ghi cho mọi điểm của lớp; bảng hiện vai trò / object chiếm đa số thật trên map, báo "lẫn nhiều loại" nếu có (`js/ui/layers.js`).
+- **Bấm trúng object của cụm bên cạnh**: chọn object theo hình elip thật (kích thước + hướng), nằm trong nhiều object thì lấy cái con trỏ gần tâm nhất, ưu tiên tầng trên (`hitSlot` trong `js/ui/edit-object.js`).
+
+## 2026-12-08 (34) — Soát các thao tác làm object "nhảy"
+- Rà mọi chỗ đổi vai trò / object / size của cụm. Lỗi cùng loại với mục 33 còn ở: menu nhanh "Đổi vai trò" / "Đổi pattern", ô Vai trò trong chi tiết lớp, ô Size của lớp — với lớp đã sửa tay chỉ đổi thông tin chung, map không đổi. Giờ đi qua `setClumpRole` / `setClumpPat` (`js/ui/edit-object.js`): ghi cho mọi điểm; đổi pattern của lớp sửa tay thì dựng lại pattern mới cùng số object.
+- Kiểm tra ổn định (`tests/stability-snap.js`): chụp object thật của từng cụm trước/sau 20 thao tác (bấm đúp, kéo, xoay object/cụm, tầng, phóng to, kéo giãn, đổi vai trò, đổi pattern, gỡ đè, ★, sửa SL, undo/redo, lọc, copy/paste, thêm combo, vẽ lại panel) — cụm không bị đụng tới không đổi object nào; ★ chỉ đổi nhãn S→G của đúng object đó.
+- Files: `js/ui/edit-object.js`, `js/ui/menu.js`, `js/ui/layers.js`, `js/ui/inspector.js`, `tests/stability-snap.js` (mới).
+
+## 2026-12-08 (35) — Object quyết định vai trò (hết "dính" goal giữa hai cụm)
+- Lỗi: một điểm / lớp / vòng có object riêng (vd Kiwi) nhưng vẫn mang vai trò cũ (vd S1 của Cherry). Khi ★ Cherry làm goal, S1 → G1 nên Kiwi cũng thành "G1" (nhãn G1 trên map, badge đếm sai), nhìn như cụm bên cạnh dính theo.
+- Sửa (`js/ui/brief-sync.js`, chạy mỗi lần vẽ lại panel): object riêng ở điểm (`sid`), lớp (`objId`), vòng mở màn (`id`), mục vẽ (`id:`) đều được chuyển thành vai trò của chính object đó (dòng Goal / All objects của nó; chưa có thì thêm dòng). Không đổi object nào trên map, chỉ sửa nhãn / vai trò; file Unity giữ nguyên (đã đối chiếu 2 seed). Layout đã bị lỗi sẽ tự đúng lại khi mở.

@@ -15,11 +15,16 @@ export function syncDrawnToBrief() {
   const fix = {}; B.sup.forEach((o, i) => { if (o.goal) { const g = B.goals.findIndex(x => x.id === o.id); if (g >= 0) fix['S' + (i + 1)] = 'G' + (g + 1); } });
   if (Object.keys(fix).length && L.clumps.some(c => [c.role, c.alt?.role, ...(c.sr || []), ...(c.rings || []).map(g => g.role)].some(r => r in fix))) { remapRoles(fix); changed = true; }
   const roleFor = id => { let r = idx.get(id); if (!r) { const o = S.byId.get(id); B.sup.push({ id, n: 0, size: o?.pts || 1, sheet: o?.pts || 1, drawn: true }); r = 'S' + B.sup.length; idx.set(id, r); changed = true; } return r; };
+  /* Quy tắc: object quyết định vai trò. Điểm / lớp / vòng đặt object riêng thì vai trò phải là vai trò của chính object đó
+   * (dòng của nó trong Goal / All objects; chưa có thì thêm dòng). Tránh trường hợp object Kiwi mà mang nhãn G1 của Cherry
+   * (đếm goal sai, và khi ★ / đổi goal thì "dính" theo cụm khác). Không đổi object nào trên map, chỉ sửa nhãn. */
   for (const c of L.clumps) {
-    if (c.pat !== 'poly' || !c.sid) continue; let touched = false;
-    c.sid.forEach((id, i) => { if (id && (!c.sr[i] || c.sr[i] === 'F')) { c.sr[i] = roleFor(id); c.sid[i] = null; touched = true; } });
+    if (c.kind === 'bomb' || c.kind === 'haz') continue; let touched = false;
+    if (c.pat === 'poly' && c.sid) c.sid.forEach((id, i) => { if (!id) return; const r = roleFor(id); c.sr[i] = r; c.sid[i] = null; touched = true; });
+    if (c.objId && c.pat !== 'poly') { const r = roleFor(c.objId); c.role = r; delete c.objId; touched = true; }
+    (c.rings || []).forEach(g => { if (g.id) { g.role = roleFor(g.id); delete g.id; touched = true; } });
     if (c.draw?.items) c.draw.items.forEach(it => { if (it.key.startsWith('id:')) { it.key = roleFor(it.key.slice(3)); touched = true; } });
-    if (touched) { c.role = c.sr[0] || c.role; c.ver = (c.ver || 0) + 1; c._k = null; changed = true; }
+    if (touched) { if (c.draw && c.sr?.length) c.role = c.sr[0]; c.ver = (c.ver || 0) + 1; c._k = null; changed = true; }
   }
   if (S.draw?.items) S.draw.items.forEach(it => { if (it.key.startsWith('id:') && idx.has(it.key.slice(3))) it.key = idx.get(it.key.slice(3)); });
   // Object riêng (đổi object trong cụm / lớp / vòng) chưa có trong brief → thêm dòng All objects (drawn).

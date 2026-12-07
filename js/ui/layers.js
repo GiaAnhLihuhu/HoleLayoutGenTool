@@ -15,6 +15,7 @@ import { newId } from './actions.js';
 import { supCol } from './draw.js';
 import { objPicker } from './picker.js';
 import { toast } from './toast.js';
+import { setClumpPat } from './edit-object.js';
 
 const PITCH = 1.05;
 const roleList = () => ['F', ...S.brief.goals.map((g, i) => 'G' + (i + 1)), ...S.brief.sup.map((s, i) => 'S' + (i + 1))];
@@ -29,7 +30,10 @@ export function layersOf(c) {
   const L = S.L; const mem = c.uid != null && c.uid >= 0 ? L.clumps.filter(o => o.uid === c.uid) : [c];
   const cx = mem.reduce((a, m) => a + m.cx, 0) / mem.length, cz = mem.reduce((a, m) => a + m.cz, 0) / mem.length;
   const inner = m => { const ss = slotsOf(m); return ss.length ? Math.min(...ss.map(s => hyp(s.x - cx, s.z - cz))) : 0; };
-  return mem.map(m => ({ ring: false, c: m, role: m.role, t: m.tier, n: m.n, id: m.objId || null, d: inner(m) })).sort((a, b) => a.d - b.d);
+  // Lớp đã sửa tay (điểm tự do): vai trò / object / size hiển thị = giá trị chiếm đa số trong các điểm thật của lớp.
+  const major = a => { const m = new Map(); a.forEach(v => m.set(v, (m.get(v) || 0) + 1)); let b = null, n = -1; m.forEach((k, v) => { if (k > n) { n = k; b = v; } }); return b; };
+  return mem.map(m => { if (m.pat === 'poly' && m.pts) { const ss = slotsOf(m); return { ring: false, c: m, role: major(ss.map(s => s.r)) || m.role, t: major(ss.map(s => s.t)) || m.tier, n: ss.length, id: major(ss.map(s => s.oid || null)), d: inner(m), mixed: new Set(ss.map(s => (s.oid || s.r) + ':' + s.t)).size > 1 }; }
+    return { ring: false, c: m, role: m.role, t: m.tier, n: m.n, id: m.objId || null, d: inner(m) }; }).sort((a, b) => a.d - b.d);
 }
 
 /** Object đang dùng cho lớp (để hiện ảnh). */
@@ -44,7 +48,7 @@ export function layersHTML(c) {
     return `<div class="ly${focus ? ' on' : ''}" data-li="${i}">
       <div class="lyh"><span class="chip" style="background:${chipCol(l.role, l.t)}"></span>
         <b>${l.ring ? 'Vòng ' + (i + 1) : 'Lớp ' + (i + 1)}</b>
-        ${l.ring ? '' : l.c.pat === 'poly' ? `<span class="mu sm" style="flex:1">${l.c.draw ? 'Nét vẽ · bấm Vẽ lại để sửa' : 'Đã sửa tay'}</span>` : `<select data-lf="pat" aria-label="Pattern lớp ${i + 1}" data-tip="Hình của lớp này.">${PATS().map(p => `<option value="${p}" ${p === l.c.pat ? 'selected' : ''}>${esc(PN[p])}</option>`).join('')}</select>`}
+        ${l.ring ? '' : l.c.pat === 'poly' ? `<span class="mu sm" style="flex:1">${l.c.draw ? 'Nét vẽ · bấm Vẽ lại để sửa' : 'Đã sửa tay' + (l.mixed ? ' · lẫn nhiều loại (đổi object / vai trò ở đây sẽ đặt cho cả lớp)' : '')}</span>` : `<select data-lf="pat" aria-label="Pattern lớp ${i + 1}" data-tip="Hình của lớp này.">${PATS().map(p => `<option value="${p}" ${p === l.c.pat ? 'selected' : ''}>${esc(PN[p])}</option>`).join('')}</select>`}
         <span class="sp"></span>
         <button class="ib" data-lm="-1" ${i === 0 ? 'disabled' : ''} aria-label="Lên" data-tip="Đổi nội dung (object, vai trò, size) với lớp bên trong. Hình giữ nguyên.">↑</button>
         <button class="ib" data-lm="1" ${i === ls.length - 1 ? 'disabled' : ''} aria-label="Xuống" data-tip="Đổi nội dung với lớp bên ngoài.">↓</button>
@@ -66,10 +70,12 @@ function relayoutRings(c) {
   rs.forEach(g => { g.n = Math.max(3, Math.round(TAU * g.r / (FP(g.t) * PITCH))); });
   c.n = rs.reduce((a, g) => a + g.n, 0);
 }
+/** Lớp đã sửa tay: ghi vai trò / object / size cho mọi điểm của lớp (slotsOf đọc theo từng điểm, không theo c.role). */
+function writeAll(c, role, id, t) { if (c.pat !== 'poly' || !c.pts) return; const n = c.pts.length; c.sr = Array(n).fill(role); c.sid = Array(n).fill(id || null); c.st = Array(n).fill(t); c.ver = (c.ver || 0) + 1; c._k = null; }
 function setRole(l, r) {
   const sz = roleSize(r) || l.t;
   if (l.ring) { const g = l.c.rings[l.k]; g.role = r; delete g.id; g.t = sz; relayoutRings(l.c); }
-  else { l.c.role = r; delete l.c.objId; l.c.tier = sz; }
+  else { l.c.role = r; delete l.c.objId; l.c.tier = sz; writeAll(l.c, r, null, sz); }
 }
 function setObj(l, id) {
   const o = S.byId.get(id); if (!o) return;
@@ -77,13 +83,13 @@ function setObj(l, id) {
   if (r) return setRole(l, r);
   if (/^G/.test(l.role)) toast(`Lớp này là goal ${l.role}; đổi sang ${id} thì số ${l.role} trên map giảm ${l.n}.`);
   if (l.ring) { const g = l.c.rings[l.k]; g.id = id; g.t = o.pts; relayoutRings(l.c); }
-  else { l.c.objId = id; l.c.tier = o.pts; }
+  else { l.c.objId = id; l.c.tier = o.pts; writeAll(l.c, l.role, id, o.pts); }
 }
 function swap(a, b) {
-  const pick = l => l.ring ? { ...l.c.rings[l.k] } : { role: l.c.role, tier: l.c.tier, objId: l.c.objId };
+  const pick = l => l.ring ? { ...l.c.rings[l.k] } : { role: l.role, tier: l.t, objId: l.id };
   const put = (l, v) => {
     if (l.ring) { const g = l.c.rings[l.k]; g.role = v.role; g.t = v.t; if (v.id) g.id = v.id; else delete g.id; }
-    else { l.c.role = v.role; l.c.tier = v.tier; if (v.objId) l.c.objId = v.objId; else delete l.c.objId; }
+    else { l.c.role = v.role; l.c.tier = v.tier; if (v.objId) l.c.objId = v.objId; else delete l.c.objId; writeAll(l.c, v.role, v.objId, v.tier); }
   };
   const va = pick(a), vb = pick(b);
   if (a.ring) { put(a, vb); put(b, va); relayoutRings(a.c); }
@@ -132,8 +138,8 @@ export function bindLayers(el, c) {
   el.querySelectorAll('[data-lf]').forEach(i => i.onchange = () => {
     const l = at(i); const f = i.dataset.lf; const v = i.value; pushUndo();
     if (f === 'role') { if (v) setRole(l, v); }
-    else if (f === 'pat') { l.c.pat = v; }
-    else if (f === 't') { const t = clamp(num(v) | 0, 1, 11); if (l.ring) { l.c.rings[l.k].t = t; relayoutRings(l.c); } else l.c.tier = t; }
+    else if (f === 'pat') { setClumpPat(l.c, v); }
+    else if (f === 't') { const t = clamp(num(v) | 0, 1, 11); if (l.ring) { l.c.rings[l.k].t = t; relayoutRings(l.c); } else if (l.c.pat === 'poly' && l.c.pts) { l.c.tier = t; l.c.st = l.c.pts.map(() => t); l.c.ver = (l.c.ver || 0) + 1; l.c._k = null; } else l.c.tier = t; }
     else if (f === 'n') { const n = Math.max(1, num(v) | 0); if (l.ring) { l.c.rings[l.k].n = n; l.c.n = l.c.rings.reduce((a, g) => a + g.n, 0); } else l.c.n = n; }
     done();
   });

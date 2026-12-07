@@ -5,6 +5,7 @@ import { hyp, rad } from '../core/math.js';
 import { FP, S } from '../core/state.js';
 import { fillerId } from '../data/catalog.js';
 import { slotsOf } from '../gen/patterns.js';
+import { dimsOf, reach } from '../sim/overlap.js';
 
 export function roleItem(r, t) { const b = S.brief; if (!b || !r) return null; if (r === 'F') return t ? fillerId(b, t) : null; const o = r[0] === 'G' ? b.goals[+r.slice(1) - 1] : r[0] === 'S' ? b.sup[+r.slice(1) - 1] : null; return o ? o.id : null }
 export function customize(c) {
@@ -13,7 +14,17 @@ export function customize(c) {
   c.origPat = c.pat; c.pat = 'poly'; c.n = c.pts.length; c.custom = true; delete c.wrap; delete c.alt; delete c.rings; c.ops = []; c.ver = (c.ver || 0) + 1; c._k = null
 }
 export function uncustomize(c) { if (!c.custom || !c.orig) return; const keep = { cx: c.cx, cz: c.cz, rot: c.rot, uid: c.uid, lm: c.lm, did: c.did, locked: c.locked }; const o = JSON.parse(c.orig); Object.keys(c).forEach(k => delete c[k]); Object.assign(c, o, keep); c.ver = (c.ver || 0) + 1 }
-export function hitSlot(x, z) { const L = S.L; if (!L) return null; let best = null, bd = 1e9; for (const c of L.clumps) { if (c.kind === 'bomb' || c.kind === 'haz') continue; for (const s of slotsOf(c)) { const d = hyp(s.x - x, s.z - z) - FP(s.t) / 2; if (d < .4 && d < bd) { bd = d; best = { c, i: s.i } } } } return best }
+/** Object dưới con trỏ: theo hình elip thật (kích thước + hướng). Nằm trong nhiều object thì lấy cái mà con trỏ gần tâm nhất (tính theo tỉ lệ),
+ *  ưu tiên tầng trên cùng của chồng. */
+export function hitSlot(x, z) {
+  const L = S.L; if (!L) return null; let best = null, bd = 1e9;
+  for (const c of L.clumps) { if (c.kind === 'bomb' || c.kind === 'haz') continue;
+    for (const s of slotsOf(c)) { const dx = x - s.x, dz = z - s.z, d = hyp(dx, dz); if (d > 8) continue;
+      const id = s.oid || roleItem(s.r, s.t); const [sx, sz] = id ? dimsOf(id) : [FP(s.t), FP(s.t)];
+      const r = d < 1e-6 ? 0 : d / reach({ sx, sz, ya: s.ya }, dx / d, dz / d); const k = r - (s.l || 0) * 1e-3;
+      if (r < 1.15 && k < bd) { bd = k; best = { c, i: s.i } } } }
+  return best;
+}
 export const objC = () => S.obj && S.L ? S.L.clumps.find(c => c.id === S.obj.id) : null;
 /* Chọn nhiều object (giống Unity): S.objs = Set "id:i", S.obj = object chính {id, i}. Mọi cụm có object được chọn đều đã customize. */
 export const okey = (id, i) => id + ':' + i;
@@ -72,3 +83,17 @@ export function yawObjs(v) { objEach((c, j) => { c.sya = c.sya || c.pts.map(() =
 /** Hàng nút xoay hướng dùng chung trong inspector. */
 export const yawRow = (cur, tip, sc = 'o') => `<div class="row yawRow" data-ys="${sc}" style="margin-top:6px;align-items:center" data-tip="${tip}"><span class="sm" style="color:var(--ink)">Hướng object${cur != null ? ' <b>' + cur + '°</b>' : ''}</span><button data-yw="-15" aria-label="Xoay trái 15 độ">↺ 15°</button><button data-yw="15" aria-label="Xoay phải 15 độ">↻ 15°</button><button data-yw="90" aria-label="Xoay phải 90 độ">↻ 90°</button><button data-yw="=0" aria-label="Về 0 độ">0°</button></div>`;
 export const bindYaw = (el, fn, sc = 'o') => el.querySelectorAll(`.yawRow[data-ys="${sc}"] [data-yw]`).forEach(b => b.onclick = () => { const v = b.dataset.yw; fn(v[0] === '=' ? { set: +v.slice(1) } : { d: +v }); });
+
+/* Lớp đã sửa tay (pat 'poly'): map đọc vai trò / object / size theo TỪNG ĐIỂM (sr / sid / st), không theo c.role.
+ * Mọi thao tác "đổi cả lớp" phải đi qua hai hàm dưới, nếu không map sẽ không đổi (hoặc đổi trễ). */
+export function setClumpRole(c, r, t) {
+  c.role = r; if (t) c.tier = t; delete c.objId;
+  if (c.pat === 'poly' && c.pts) { const n = c.pts.length; c.sr = Array(n).fill(r); c.sid = Array(n).fill(null); c.st = Array(n).fill(c.tier); }
+  c.ver = (c.ver || 0) + 1; c._k = null;
+}
+/** Đổi pattern: lớp sửa tay thì bỏ điểm tự do, dựng lại pattern mới với cùng số object và vai trò chung. */
+export function setClumpPat(c, p) {
+  if (c.draw) return false;
+  if (c.pat === 'poly' && c.pts) { c.n = c.pts.length; ['custom', 'pts', 'sr', 'st', 'sl', 'sid', 'sya', 'orig', 'origPat', 'autoFix'].forEach(k => delete c[k]); }
+  c.pat = p; c.ver = (c.ver || 0) + 1; c._k = null; return true;
+}

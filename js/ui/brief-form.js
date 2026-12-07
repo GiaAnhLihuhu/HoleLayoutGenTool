@@ -128,7 +128,7 @@ export function remapRoles(map) {
     if (c.sr) c.sr = c.sr.map(m);
     if (c.rings) c.rings.forEach(g => { g.role = m(g.role); });
     if (c.draw?.items) c.draw.items = c.draw.items.filter(it => m(it.key) !== 'F' || it.key === 'F').map(it => ({ ...it, key: m(it.key) }));
-    c._k = null;
+    c.ver = (c.ver || 0) + 1; c._k = null;   // ver đổi để slotsOf không dùng cache vai trò cũ
   }
   if (S.draw?.items) S.draw.items = S.draw.items.filter(it => m(it.key) !== 'F').map(it => ({ ...it, key: m(it.key) }));
 }

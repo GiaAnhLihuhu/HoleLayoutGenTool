@@ -12,6 +12,7 @@ import { setOp } from './ops.js';
 import { W2S, cv } from './draw.js';
 import { roleSize } from './inspector.js';
 import { toast } from './toast.js';
+import { setClumpPat, setClumpRole } from './edit-object.js';
 
 export function openMenu(kind) {
   const f = S.L && S.L.clumps.find(c => c.id === S.focusId && S.sel.has(c.id)); const cs = (f ? [f] : selC()).filter(c => !['open', 'bomb', 'haz', 'path'].includes(c.kind)); if (!cs.length) { toast('Chọn cụm trước'); return }
@@ -21,7 +22,7 @@ export function openMenu(kind) {
   if (kind === 'V') items = Object.keys(OPS).map(o => [o, OPS[o], cs[0].ops.includes(o)]);
   m.innerHTML = `<div class="h">${{ P: 'Đổi pattern (giữ số slot, vai trò)', R: 'Đổi vai trò', V: 'Toán tử đa dạng' }[kind]}</div>` + items.map(([k, l, on]) => `<button data-k="${esc(k)}" class="${on ? 'on' : ''}">${esc(l)}</button>`).join('');
   const c = cs[0]; const r = cv.getBoundingClientRect(); const [sx, sy] = W2S(c.cx, c.cz, S.view, r.width, r.height); m.style.left = clamp(sx + 20, 4, r.width - 190) + 'px'; m.style.top = clamp(sy - 20, 4, r.height - 200) + 'px'; m.hidden = false;
-  m.querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; if (kind === 'V') { closeMenu(); setOp(cs, k, !cs[0].ops.includes(k)); return } pushUndo(); cs.forEach(c => { if (c.locked) return; if (kind === 'P') { c.pat = k; if (c.kind === 'hero') c.name = comboName(c) } if (kind === 'R') { c.role = k; const sz = roleSize(k); if (sz) c.tier = sz } }); closeMenu(); reeval(true) });
+  m.querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; if (kind === 'V') { closeMenu(); setOp(cs, k, !cs[0].ops.includes(k)); return } pushUndo(); cs.forEach(c => { if (c.locked) return; if (kind === 'P') { setClumpPat(c, k); if (c.kind === 'hero') c.name = comboName(c) } if (kind === 'R') setClumpRole(c, k, roleSize(k)) }); closeMenu(); reeval(true) });
   m.querySelector('button')?.focus()
 }
 export function closeMenu() { $('#menu').hidden = true }

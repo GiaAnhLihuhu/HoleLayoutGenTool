@@ -12,7 +12,7 @@ import { UN, regionOf } from '../gen/layout-util.js';
 import { slotsOf } from '../gen/patterns.js';
 import { act, selC } from './actions.js';
 import { draw } from './draw.js';
-import { bindYaw, objC, objClear, objDelete, objEach, objList, roleItem, setStack, stackIdx, uncustomize, yawClumps, yawObjs, yawOf, yawRow } from './edit-object.js';
+import { bindYaw, setClumpRole, objC, objClear, objDelete, objEach, objList, roleItem, setStack, stackIdx, uncustomize, yawClumps, yawObjs, yawOf, yawRow } from './edit-object.js';
 import { fillThumbs, objPicker } from './picker.js';
 import { setOp } from './ops.js';
 import { bindLayers, layersHTML } from './layers.js';
@@ -93,7 +93,7 @@ export function renderInsp() {
   }
   el.querySelectorAll('[data-f]').forEach(i => i.onchange = () => {
     pushUndo(); const f = i.dataset.f; const v = i.value;
-    if (f === 'role') { c.role = v; const sz = roleSize(v); if (sz) c.tier = sz } else if (['n', 'tier', 'kp', 'rot'].includes(f)) c[f] = f === 'tier' ? clamp(num(v) | 0, 1, 11) : f === 'kp' ? clamp(num(v), 1, 1.6) : f === 'n' ? Math.max(1, num(v) | 0) : num(v); else c[f] = v;
+    if (f === 'role') setClumpRole(c, v, roleSize(v)); else if (['n', 'tier', 'kp', 'rot'].includes(f)) c[f] = f === 'tier' ? clamp(num(v) | 0, 1, 11) : f === 'kp' ? clamp(num(v), 1, 1.6) : f === 'n' ? Math.max(1, num(v) | 0) : num(v); else c[f] = v;
     if (f === 'size' || f === 'bk') c.name = 'Bomb ' + c.size + ' · ' + c.bk; if (f === 'pat' && c.kind === 'hero') c.name = comboName(c); c._k = null; reeval(true)
   });
   el.querySelectorAll('[data-op]').forEach(i => i.onchange = () => { const on = i.checked; if (i.dataset.op === 'inter' && on) i.checked = false; setOp([c], i.dataset.op, on) });
