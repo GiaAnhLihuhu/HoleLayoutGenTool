@@ -20,13 +20,13 @@ import { syncAdv } from './ui/settings.js';
 import { init as initAll } from './init.js';
 
 initAll();
-window.__hlt={S,slotsOf,radOf,runGen,copySel:()=>copySel(),pasteAt:(x,z)=>pasteAt(x,z),hitSlot:(x,z)=>hitSlot(x,z),layoutJSON:()=>layoutJSON(),openJSON:t=>openJSON(t),reroll:x=>reroll(x),act:(a,b)=>act(a,b),addItem:v=>addItem(v)};
+window.__hlt = { S, slotsOf, radOf, runGen, copySel: () => copySel(), pasteAt: (x, z) => pasteAt(x, z), hitSlot: (x, z) => hitSlot(x, z), layoutJSON: () => layoutJSON(), openJSON: t => openJSON(t), reroll: x => reroll(x), act: (a, b) => act(a, b), addItem: v => addItem(v) };
 new ResizeObserver(resize).observe($('#stage'));
-const gro=new ResizeObserver(()=>drawGrowth());
+const gro = new ResizeObserver(() => drawGrowth());
 gro.observe($('#gFig'));
-S.stage=store.get('stage',S.stage);
-Object.assign(S.ground,store.get('ground',{}));
+S.stage = store.get('stage', S.stage);
+Object.assign(S.ground, store.get('ground', {}));
 syncAdv();
 renderLegend();
 renderRight();
-loadCatalog().then(()=>{const b=store.get('brief',null);if(b)b.goals.concat(b.sup).forEach(o=>{if(o.sheet==null)o.sheet=o.size||0});S.isSample=store.get('isSample',false);if(b){setBrief(b)}else{S.isSample=true;loadText(SAMPLE)}runGen(S.cfg.seed)});
+loadCatalog().then(() => { const b = store.get('brief', null); if (b) b.goals.concat(b.sup).forEach(o => { if (o.sheet == null) o.sheet = o.size || 0 }); S.isSample = store.get('isSample', false); if (b) { setBrief(b) } else { S.isSample = true; loadText(SAMPLE) } runGen(S.cfg.seed) });

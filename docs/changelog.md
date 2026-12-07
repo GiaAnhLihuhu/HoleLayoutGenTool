@@ -2,6 +2,32 @@
 
 Ghi lại mọi thay đổi trong thư mục này, mới nhất ở trên.
 
+## 2026-12-07 (6) — Layout trống
+
+- Nút **Layout trống** (cạnh Mẫu): tạo layout không cụm nào, spawn ở (0,0), để vẽ tay hoặc thêm từ Thư viện mà không cần Gen (`js/app/blank.js`).
+- Chưa có brief, hoặc đang dùng brief mẫu: điền brief mặc định: Level `Level_Temp`, tag Normal, timer 120 s, theme Fruits, max hole 7, bomb 0 / 0 / 0, không goal / support (vẽ xong bấm Chấp thuận để ghi số vào brief). Brief thật đang có thì giữ nguyên.
+- Ô Level nhận cả chữ; tên file xuất dùng `levelName()`: số → `L101_…`, chữ → `Level_Temp_…`.
+- Gen báo rõ khi brief chưa có goal / support. Chế độ vẽ nhắc chọn object khi brush trống.
+
+## 2026-12-07 (5) — Vẽ pattern bằng chuột
+
+### Thêm
+- Nút **✎ Vẽ** (nhóm Thêm vào map) mở chế độ vẽ, có 5 tool:
+  - **Đường**: bấm điểm, Enter / bấm đúp để xong, bấm lại điểm đầu để khép kín; thẳng hoặc cong; 1–4 hàng.
+  - **Vòng**: kéo từ tâm; tròn hoặc 3–12 cạnh; cung; nhiều vòng đồng tâm.
+  - **Lưới**: kéo khung; vuông / so le / bàn cờ / chỉ viền; xoay.
+  - **Bút rải**: quét bút, theo bán kính và mật độ.
+  - **Tẩy**: quét để xoá object.
+- Brush nhiều mục: goal / support trong brief hoặc object bất kỳ trong catalog; trộn theo tỉ lệ hoặc lặp theo chuỗi (`1,2` = xen kẽ). Khoảng cách theo footprint. Tuỳ chọn tránh đè (preview tô đỏ điểm đè).
+- Bắt điểm tự động: hút vào spawn / tâm cụm / điểm điều khiển gần, còn lại làm tròn 0.25 m; Alt để tắt.
+- Mỗi nét là một cụm riêng (lưu tham số nét). Chọn cụm → **Vẽ lại**: kéo điểm điều khiển là cụm cập nhật; cụm sinh tự động thì vẽ nét mới thay thế.
+- Bảng **Vượt số lượng đề xuất** ở góc map + nút **Chấp thuận** ghi số trên map vào brief.
+- Module mới: `js/draw/tools.js`, `js/ui/draw-mode.js`, `js/ui/count-badge.js`.
+
+## 2026-12-07 (4) — Thiết kế chức năng vẽ pattern
+
+- Thêm `docs/PatternDrawTool.md`: tổng hợp Prop Placement / Selection / Grid Tools của Prefab World Builder trong Unity và thiết kế chức năng vẽ pattern bằng kéo thả cho tool (chưa code).
+
 ## 2026-12-07 (3) — Cập nhật phân loại đỡ / chứa theo collider Unity
 
 - `support.json` (và artifact Object Catalog) sửa theo kết quả đo collider trong `docs/container-review.md`:

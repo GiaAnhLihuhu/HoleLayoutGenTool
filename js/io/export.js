@@ -1,4 +1,5 @@
 // io/export.js — Xuất layout JSON và PNG.
+import { levelName } from '../data/catalog.js';
 import { snap } from '../app/history.js';
 import { TPL } from '../core/constants.js';
 import { $, esc } from '../core/dom.js';
@@ -24,7 +25,7 @@ export function layoutJSON(){
     hazards:L.clumps.filter(c=>c.kind==='haz').map(c=>{const[x,z]=T(c.cx,c.cz);return{x,z,note:c.name}}),
     edit:JSON.parse(snap(L))}}
 export async function exportLayout(){if(!S.L||!S.ev)return;
-  const js=JSON.stringify(layoutJSON(),null,1);const fn=`L${S.brief.level}_layout.json`;
+  const js=JSON.stringify(layoutJSON(),null,1);const fn=`${levelName(S.brief)}_layout.json`;
   if(!(await save(fn,js,'application/json')))showModal(`<h3>${esc(fn)}</h3><p class="mu">Trình xem này không cho tải file. Copy JSON bên dưới.</p><textarea style="min-height:300px" readonly>${esc(js)}</textarea><div class="row" style="margin-top:8px"><button class="pri" id="mCopy">Copy</button><button id="mNo">Đóng</button></div>`,js)}
 export function renderPNG(){const b=bboxOf(S.L.clumps);const pad=30;const sc=clamp(1800/(b.x1-b.x0+2*pad),4,20);const w=Math.round((b.x1-b.x0+2*pad)*sc),hh=Math.round((b.z1-b.z0+2*pad)*sc)+110;
   const c=document.createElement('canvas');c.width=w;c.height=hh;const g=c.getContext('2d');const v={x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2-55/sc,sc};
@@ -36,5 +37,5 @@ export function renderPNG(){const b=bboxOf(S.L.clumps);const pad=30;const sc=cla
   lg.forEach(([col,t])=>{g.fillStyle=col;g.beginPath();g.arc(x+7,hh-22,7,0,TAU);g.fill();g.fillStyle='#333';g.fillText(t,x+18,hh-17);x+=g.measureText(t).width+44});
   g.strokeStyle='#d62f2f';g.lineWidth=3;g.beginPath();g.moveTo(x,hh-29);g.lineTo(x+12,hh-15);g.moveTo(x+12,hh-29);g.lineTo(x,hh-15);g.stroke();g.fillStyle='#333';g.fillText('Bomb L/M/S',x+18,hh-17);
   return c}
-export async function exportPNG(){if(!S.L)return;const c=renderPNG();const fn=`L${S.brief.level}_layout.png`;const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+export async function exportPNG(){if(!S.L)return;const c=renderPNG();const fn=`${levelName(S.brief)}_layout.png`;const blob=await new Promise(r=>c.toBlob(r,'image/png'));
   if(!(await save(fn,blob,'image/png')))showModal(`<h3>${esc(fn)}</h3><p class="mu">Trình xem này không cho tải file. Nhấn giữ / chuột phải vào ảnh để lưu.</p><img alt="Ảnh layout" src="${c.toDataURL('image/png')}"><div class="row" style="margin-top:8px"><button id="mNo">Đóng</button></div>`)}

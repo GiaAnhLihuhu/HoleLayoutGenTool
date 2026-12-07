@@ -25,3 +25,9 @@
 #insp .lyo span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #insp .lyo .th{width:24px;height:24px;flex:none}
 #insp .lyh b{white-space:nowrap;font-size:12px}
+#insp .dtools button{min-height:30px;padding:3px 9px;font-size:12px}
+#insp .dit{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+#insp .dit .num{width:14px;font-weight:700;color:var(--mu);font-size:11px}
+#insp .dit .th{width:24px;height:24px;flex:none}
+#insp .dit .lab{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--ink)}
+#insp .dit input{width:48px;min-height:26px;font-size:12px;padding:2px 4px}

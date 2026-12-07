@@ -44,7 +44,7 @@ export function layersHTML(c) {
     return `<div class="ly${focus ? ' on' : ''}" data-li="${i}">
       <div class="lyh"><span class="chip" style="background:${chipCol(l.role, l.t)}"></span>
         <b>${l.ring ? 'Vòng ' + (i + 1) : 'Lớp ' + (i + 1)}</b>
-        ${l.ring ? '' : `<select data-lf="pat" aria-label="Pattern lớp ${i + 1}" data-tip="Hình của lớp này.">${PATS().map(p => `<option value="${p}" ${p === l.c.pat ? 'selected' : ''}>${esc(PN[p])}</option>`).join('')}</select>`}
+        ${l.ring ? '' : l.c.pat === 'poly' ? `<span class="mu sm" style="flex:1">${l.c.draw ? 'Nét vẽ · bấm Vẽ lại để sửa' : 'Đã sửa tay'}</span>` : `<select data-lf="pat" aria-label="Pattern lớp ${i + 1}" data-tip="Hình của lớp này.">${PATS().map(p => `<option value="${p}" ${p === l.c.pat ? 'selected' : ''}>${esc(PN[p])}</option>`).join('')}</select>`}
         <span class="sp"></span>
         <button class="ib" data-lm="-1" ${i === 0 ? 'disabled' : ''} aria-label="Lên" data-tip="Đổi nội dung (object, vai trò, size) với lớp bên trong. Hình giữ nguyên.">↑</button>
         <button class="ib" data-lm="1" ${i === ls.length - 1 ? 'disabled' : ''} aria-label="Xuống" data-tip="Đổi nội dung với lớp bên ngoài.">↓</button>
@@ -53,7 +53,7 @@ export function layersHTML(c) {
         <button class="lyo" data-lo data-tip="${esc(oid || 'Chưa có object')} · bấm để đổi object cho cả lớp."><span class="th" data-img="${cat && cat.ic >= 0 ? cat.ic + ':' + cat.ip : ''}"></span><span>${esc(oid || '—')}</span></button>
         <label data-tip="Goal nào (G), pack support nào (S) hay filler (F). Đổi vai trò thì object và size đi theo vai trò.">Vai trò<select data-lf="role">${roles.map(r => `<option ${r === l.role && !l.id ? 'selected' : ''}>${r}</option>`).join('')}${l.id ? '<option selected value="">riêng</option>' : ''}</select></label>
         <label data-tip="${fixedSize ? 'Size theo object của vai trò (catalog).' : 'Size của filler / object riêng.'}">Size<input data-lf="t" type="number" min="1" max="11" value="${l.t}" ${fixedSize || l.id ? 'disabled' : ''}></label>
-        <label data-tip="Số object trong lớp.">SL<input data-lf="n" type="number" min="1" value="${l.n}"></label>
+        <label data-tip="Số object trong lớp.">SL<input data-lf="n" type="number" min="1" value="${l.n}" ${!l.ring && l.c.pat === 'poly' ? 'disabled' : ''}></label>
       </div></div>`;
   }).join('');
   return `<h3 class="sec">Các lớp <span class="mu sm">trong → ngoài</span></h3>${rows}
@@ -112,8 +112,10 @@ function addLayer(c, where) {
     if (free < FP(t) * .55) { toast('Không còn chỗ bên trong. Giảm số object hoặc giãn lớp trong cùng trước.'); return false; }
     r = free - FP(t) / 2 - .1; n = r < p * .6 ? 1 : Math.max(3, Math.floor(TAU * r / p)); if (n === 1) r = 0;
   }
-  const nc = { id: newId(), uid, kind: 'unit', utype: c.utype || 'added', pat: 'ringR', r: +r.toFixed(2), n, tier: t, role: ref.role, ...(ref.id ? { objId: ref.id } : {}),
-    cx: +cx.toFixed(2), cz: +cz.toFixed(2), ax: cx, az: cz, rot: 0, ops: [], kp: PITCH, sd: newId(), locked: false, did: c.did || 0, name: 'Lớp ' + (where === 'out' ? 'ngoài' : 'trong') };
+  const nc = {
+    id: newId(), uid, kind: 'unit', utype: c.utype || 'added', pat: 'ringR', r: +r.toFixed(2), n, tier: t, role: ref.role, ...(ref.id ? { objId: ref.id } : {}),
+    cx: +cx.toFixed(2), cz: +cz.toFixed(2), ax: cx, az: cz, rot: 0, ops: [], kp: PITCH, sd: newId(), locked: false, did: c.did || 0, name: 'Lớp ' + (where === 'out' ? 'ngoài' : 'trong')
+  };
   L.clumps.push(nc); S.focusId = nc.id; S.sel.add(nc.id); return true;
 }
 function delLayer(l) {
@@ -136,8 +138,10 @@ export function bindLayers(el, c) {
     done();
   });
   el.querySelectorAll('[data-lo]').forEach(b => b.onclick = () => {
-    const l = at(b); objPicker({ anchor: b, cur: layerObj(l), size: l.t, title: 'Object cho ' + (l.ring ? 'vòng ' : 'lớp ') + (ls.indexOf(l) + 1),
-      onPick: id => { pushUndo(); setObj(l, id); done(); } });
+    const l = at(b); objPicker({
+      anchor: b, cur: layerObj(l), size: l.t, title: 'Object cho ' + (l.ring ? 'vòng ' : 'lớp ') + (ls.indexOf(l) + 1),
+      onPick: id => { pushUndo(); setObj(l, id); done(); }
+    });
   });
   el.querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { const l = at(b); const j = ls.indexOf(l) + +b.dataset.lm; if (!ls[j]) return; pushUndo(); swap(l, ls[j]); done(); });
   el.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => { pushUndo(); if (!delLayer(at(b))) { S.undo.pop(); return; } done(); });

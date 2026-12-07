@@ -14,33 +14,47 @@ import { cv, supCol } from './draw.js';
 import { closePicker } from './picker.js';
 import { toast } from './toast.js';
 
-export const PAL={combo:['flower5','sframe','dia2','eye','boxL','bars','fort','firework','tguard','guard','gift','mask','cage','fence','stitch'],pat:['ring','dring','conc','grid','rows','diag','tri','arc','frame','spiral','flower','sunburst','pile','bubble','diamond','cross','hex','striped','star','heart'],other:['tower','bomb-L','bomb-M','bomb-S','haz']};
-export function palPools(){return{P:(S.brief?.sup||[]).map((s,i)=>({role:'S'+(i+1),t:s.size,left:9999})),F:{left:9999}}}
-export function comboLayers(v,seed){const {P,F}=palPools();const rng=mulberry(seed||7);const pick=a=>a[Math.floor(rng()*a.length)];return UB[v]({P,F,rng,pick,tp:2},null)}
-export const PREV=new Map();
-export function previewSVG(v){if(PREV.has(v))return PREV.get(v);let pts=[];
-  try{if(PAL.combo.includes(v)){const ly=comboLayers(v,3);if(ly)pts=unitLocal(v,ly,0).pts}
-    else if(PAL.pat.includes(v)){const c={id:-9,pat:v,n:Math.max(MINN[v]||6,16),tier:1,role:'S1',cx:0,cz:0,rot:0,ops:[],kp:1.05};pts=slotsOf(c).map(s=>[s.x,s.z,FP(s.t)/2,s.t])}}catch(e){}
-  let svg;if(v.startsWith('bomb'))svg=`<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M16 16L40 40M40 16L16 40" stroke="#d62f2f" stroke-width="5" stroke-linecap="round"/><text x="46" y="18" fill="#d62f2f" font-size="12" font-weight="700">${v.slice(5)}</text></svg>`;
-  else if(v==='haz')svg=`<svg viewBox="0 0 56 56" aria-hidden="true"><polygon points="28,8 45,18 45,38 28,48 11,38 11,18" fill="#8e44ad"/></svg>`;
-  else if(v==='tower')svg=`<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 10L46 44H10Z" fill="#9b9588" stroke="#222" stroke-width="2"/><text x="40" y="20" font-size="12" font-weight="700" fill="currentColor">×3</text></svg>`;
-  else{let m=1;pts.forEach(p=>m=Math.max(m,Math.abs(p[0])+p[2],Math.abs(p[1])+p[2]));const k=25/m;svg=`<svg viewBox="0 0 56 56" aria-hidden="true">${pts.map(p=>`<circle cx="${(28+p[0]*k).toFixed(1)}" cy="${(28-p[1]*k).toFixed(1)}" r="${Math.max(.8,p[2]*k*.9).toFixed(1)}" fill="${supCol(p[3])}" stroke="#555" stroke-width=".4"/>`).join('')}</svg>`}
-  PREV.set(v,svg);return svg}
-export function openPalette(btn){if($('#pal')){$('#pal').remove();return}closePicker();const d=document.createElement('div');d.id='pal';d.setAttribute('role','dialog');d.setAttribute('aria-label','Thư viện thêm vào map');
-  const sec=(t,arr,lab)=>`<h4>${t}</h4><div class="pg">${arr.map(v=>`<button draggable="true" data-v="${v}" data-tip="Bấm rồi bấm lên map để đặt, hoặc kéo thả vào map.${PAL.combo.includes(v)?' Combo dùng support của brief, thêm ngoài số lượng brief.':''}">${previewSVG(v)}<span>${esc(lab(v))}</span></button>`).join('')}</div>`;
-  d.innerHTML=`<div class="row" style="justify-content:space-between"><b>Thêm vào map</b><button id="palX" aria-label="Đóng" style="min-height:30px;padding:0 9px">×</button></div><p class="note" style="margin:2px 2px 4px">Bấm một mục rồi bấm lên map để đặt (giữ Shift khi bấm để đặt nhiều lần, Esc để thôi), hoặc kéo thả vào map.</p>`+
-    sec('Combo (nhiều lớp, trộn vai trò)',PAL.combo,v=>UN[v])+sec('Pattern đơn',PAL.pat,v=>PN[v])+sec('Khác',PAL.other,v=>v==='tower'?'Tower ×3':v==='haz'?'Hazard':'Bomb '+v.slice(5));
-  document.body.append(d);const r=btn.getBoundingClientRect();d.style.left=clamp(r.left,8,innerWidth-Math.min(560,innerWidth-16)-8)+'px';d.style.top=(r.bottom+6)+'px';
-  d.querySelectorAll('[data-v]').forEach(b=>{b.onclick=()=>{S.placing=b.dataset.v;cv.style.cursor='crosshair';d.remove();toast('Bấm lên map để đặt '+(UN[S.placing]||PN[S.placing]||S.placing)+' · Esc để thôi')};
-    b.ondragstart=e=>{e.dataTransfer.setData('application/x-hlt',b.dataset.v);e.dataTransfer.effectAllowed='copy'}});
-  $('#palX').onclick=()=>d.remove();const out=e=>{if(!d.isConnected){removeEventListener('pointerdown',out);return}if(!d.contains(e.target)&&!btn.contains(e.target)){d.remove();removeEventListener('pointerdown',out)}};setTimeout(()=>addEventListener('pointerdown',out),0)}
-export function addItemAt(v,x,z){const L=S.L;if(!L)return;if(PAL.combo.includes(v)){const ly=comboLayers(v,Date.now()%1e6);if(!ly){toast('Không dựng được combo này với brief hiện tại');return}pushUndo();
-    let id=newId();const rot=['boxL','bars','checker','fort','dia2','gift','sframe'].includes(v)?(L.mainRot||0):0;const cl=buildUnitAt(v,ly,x,z,rot,()=>id++);const uid=Math.max(0,...L.clumps.map(c=>c.uid|0))+1;
-    cl.forEach(c=>{c.uid=uid;c.ax=c.cx;c.az=c.cz;c.did=0});L.clumps.push(...cl);S.sel=new Set(cl.map(c=>c.id));S.focusId=cl[0].id;reeval(true);return}
-  addItem(v,x,z)}
-export function addItem(v,x,z){const L=S.L;if(!L)return;pushUndo();const id=newId();if(x==null){x=S.view.x;z=S.view.z}const base={id,ops:[],kp:1.05,rot:0,locked:false,sd:id,cx:+x.toFixed(2),cz:+z.toFixed(2),did:0,uid:Math.max(0,...L.clumps.map(c=>c.uid|0))+1,utype:'added'};
-  let c;if(v.startsWith('bomb')){const sz=v.slice(5);c={...base,kind:'bomb',pat:'bomb',n:1,tier:1,role:'B',size:sz,bk:'B1',name:'Bomb '+sz+' · B1'}}
-  else if(v==='tower')c={...base,kind:'unit',pat:'tower',n:3,tier:2,role:S.brief.sup[1]?'S2':'F',name:'Tower ×3'};
-  else if(v==='haz')c={...base,kind:'haz',pat:'haz',n:1,tier:1,role:'H',name:'Hazard'};
-  else c={...base,kind:'unit',pat:v,n:Math.max(MINN[v]||6,12),tier:1,role:S.brief.sup[0]?'S1':'F',name:PN[v]};
-  c.ax=c.cx;c.az=c.cz;L.clumps.push(c);S.sel=new Set([c.id]);reeval(true)}
+export const PAL = { combo: ['flower5', 'sframe', 'dia2', 'eye', 'boxL', 'bars', 'fort', 'firework', 'tguard', 'guard', 'gift', 'mask', 'cage', 'fence', 'stitch'], pat: ['ring', 'dring', 'conc', 'grid', 'rows', 'diag', 'tri', 'arc', 'frame', 'spiral', 'flower', 'sunburst', 'pile', 'bubble', 'diamond', 'cross', 'hex', 'striped', 'star', 'heart'], other: ['tower', 'bomb-L', 'bomb-M', 'bomb-S', 'haz'] };
+export function palPools() { return { P: (S.brief?.sup || []).map((s, i) => ({ role: 'S' + (i + 1), t: s.size, left: 9999 })), F: { left: 9999 } } }
+export function comboLayers(v, seed) { const { P, F } = palPools(); const rng = mulberry(seed || 7); const pick = a => a[Math.floor(rng() * a.length)]; return UB[v]({ P, F, rng, pick, tp: 2 }, null) }
+export const PREV = new Map();
+export function previewSVG(v) {
+  if (PREV.has(v)) return PREV.get(v); let pts = [];
+  try {
+    if (PAL.combo.includes(v)) { const ly = comboLayers(v, 3); if (ly) pts = unitLocal(v, ly, 0).pts }
+    else if (PAL.pat.includes(v)) { const c = { id: -9, pat: v, n: Math.max(MINN[v] || 6, 16), tier: 1, role: 'S1', cx: 0, cz: 0, rot: 0, ops: [], kp: 1.05 }; pts = slotsOf(c).map(s => [s.x, s.z, FP(s.t) / 2, s.t]) }
+  } catch (e) { }
+  let svg; if (v.startsWith('bomb')) svg = `<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M16 16L40 40M40 16L16 40" stroke="#d62f2f" stroke-width="5" stroke-linecap="round"/><text x="46" y="18" fill="#d62f2f" font-size="12" font-weight="700">${v.slice(5)}</text></svg>`;
+  else if (v === 'haz') svg = `<svg viewBox="0 0 56 56" aria-hidden="true"><polygon points="28,8 45,18 45,38 28,48 11,38 11,18" fill="#8e44ad"/></svg>`;
+  else if (v === 'tower') svg = `<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 10L46 44H10Z" fill="#9b9588" stroke="#222" stroke-width="2"/><text x="40" y="20" font-size="12" font-weight="700" fill="currentColor">×3</text></svg>`;
+  else { let m = 1; pts.forEach(p => m = Math.max(m, Math.abs(p[0]) + p[2], Math.abs(p[1]) + p[2])); const k = 25 / m; svg = `<svg viewBox="0 0 56 56" aria-hidden="true">${pts.map(p => `<circle cx="${(28 + p[0] * k).toFixed(1)}" cy="${(28 - p[1] * k).toFixed(1)}" r="${Math.max(.8, p[2] * k * .9).toFixed(1)}" fill="${supCol(p[3])}" stroke="#555" stroke-width=".4"/>`).join('')}</svg>` }
+  PREV.set(v, svg); return svg
+}
+export function openPalette(btn) {
+  if ($('#pal')) { $('#pal').remove(); return } closePicker(); const d = document.createElement('div'); d.id = 'pal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Thư viện thêm vào map');
+  const sec = (t, arr, lab) => `<h4>${t}</h4><div class="pg">${arr.map(v => `<button draggable="true" data-v="${v}" data-tip="Bấm rồi bấm lên map để đặt, hoặc kéo thả vào map.${PAL.combo.includes(v) ? ' Combo dùng support của brief, thêm ngoài số lượng brief.' : ''}">${previewSVG(v)}<span>${esc(lab(v))}</span></button>`).join('')}</div>`;
+  d.innerHTML = `<div class="row" style="justify-content:space-between"><b>Thêm vào map</b><button id="palX" aria-label="Đóng" style="min-height:30px;padding:0 9px">×</button></div><p class="note" style="margin:2px 2px 4px">Bấm một mục rồi bấm lên map để đặt (giữ Shift khi bấm để đặt nhiều lần, Esc để thôi), hoặc kéo thả vào map.</p>` +
+    sec('Combo (nhiều lớp, trộn vai trò)', PAL.combo, v => UN[v]) + sec('Pattern đơn', PAL.pat, v => PN[v]) + sec('Khác', PAL.other, v => v === 'tower' ? 'Tower ×3' : v === 'haz' ? 'Hazard' : 'Bomb ' + v.slice(5));
+  document.body.append(d); const r = btn.getBoundingClientRect(); d.style.left = clamp(r.left, 8, innerWidth - Math.min(560, innerWidth - 16) - 8) + 'px'; d.style.top = (r.bottom + 6) + 'px';
+  d.querySelectorAll('[data-v]').forEach(b => {
+    b.onclick = () => { S.placing = b.dataset.v; cv.style.cursor = 'crosshair'; d.remove(); toast('Bấm lên map để đặt ' + (UN[S.placing] || PN[S.placing] || S.placing) + ' · Esc để thôi') };
+    b.ondragstart = e => { e.dataTransfer.setData('application/x-hlt', b.dataset.v); e.dataTransfer.effectAllowed = 'copy' }
+  });
+  $('#palX').onclick = () => d.remove(); const out = e => { if (!d.isConnected) { removeEventListener('pointerdown', out); return } if (!d.contains(e.target) && !btn.contains(e.target)) { d.remove(); removeEventListener('pointerdown', out) } }; setTimeout(() => addEventListener('pointerdown', out), 0)
+}
+export function addItemAt(v, x, z) {
+  const L = S.L; if (!L) return; if (PAL.combo.includes(v)) {
+    const ly = comboLayers(v, Date.now() % 1e6); if (!ly) { toast('Không dựng được combo này với brief hiện tại'); return } pushUndo();
+    let id = newId(); const rot = ['boxL', 'bars', 'checker', 'fort', 'dia2', 'gift', 'sframe'].includes(v) ? (L.mainRot || 0) : 0; const cl = buildUnitAt(v, ly, x, z, rot, () => id++); const uid = Math.max(0, ...L.clumps.map(c => c.uid | 0)) + 1;
+    cl.forEach(c => { c.uid = uid; c.ax = c.cx; c.az = c.cz; c.did = 0 }); L.clumps.push(...cl); S.sel = new Set(cl.map(c => c.id)); S.focusId = cl[0].id; reeval(true); return
+  }
+  addItem(v, x, z)
+}
+export function addItem(v, x, z) {
+  const L = S.L; if (!L) return; pushUndo(); const id = newId(); if (x == null) { x = S.view.x; z = S.view.z } const base = { id, ops: [], kp: 1.05, rot: 0, locked: false, sd: id, cx: +x.toFixed(2), cz: +z.toFixed(2), did: 0, uid: Math.max(0, ...L.clumps.map(c => c.uid | 0)) + 1, utype: 'added' };
+  let c; if (v.startsWith('bomb')) { const sz = v.slice(5); c = { ...base, kind: 'bomb', pat: 'bomb', n: 1, tier: 1, role: 'B', size: sz, bk: 'B1', name: 'Bomb ' + sz + ' · B1' } }
+  else if (v === 'tower') c = { ...base, kind: 'unit', pat: 'tower', n: 3, tier: 2, role: S.brief.sup[1] ? 'S2' : 'F', name: 'Tower ×3' };
+  else if (v === 'haz') c = { ...base, kind: 'haz', pat: 'haz', n: 1, tier: 1, role: 'H', name: 'Hazard' };
+  else c = { ...base, kind: 'unit', pat: v, n: Math.max(MINN[v] || 6, 12), tier: 1, role: S.brief.sup[0] ? 'S1' : 'F', name: PN[v] };
+  c.ax = c.cx; c.az = c.cz; L.clumps.push(c); S.sel = new Set([c.id]); reeval(true)
+}

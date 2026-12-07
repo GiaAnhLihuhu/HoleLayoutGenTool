@@ -6,7 +6,7 @@ import { init as i3 } from './ui/help.js';
 import { init as i4 } from './ui/toolbar.js';
 import { init as i5 } from './ui/tooltip.js';
 
-export function init(){
+export function init() {
   i0();
   i1();
   i2();

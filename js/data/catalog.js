@@ -36,3 +36,6 @@ export function fillerId(B,t){if(!B)return null;const key=B.theme+'|'+B.sup.map(
   let id=sup.find(o=>o.size===t)?.id;
   if(!id){const c=S.cat.filter(o=>o.theme===B.theme&&o.pts===t&&o.k==='none').sort((a,b)=>a.id.localeCompare(b.id))[0];id=c?.id||sup[0]?.id||null}
   m.set(t,id);return id}
+
+/** Tên dùng cho file xuất: số level → "L101"; tên chữ (ví dụ Level_Temp) giữ nguyên. */
+export const levelName = B => { const l = String(B?.level ?? ''); return /^\d+$/.test(l) ? 'L' + l : (l || 'Level_Temp'); };

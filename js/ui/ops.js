@@ -36,10 +36,12 @@ export function setOp(cs, o, on) {
     <div class="row">${sizes.map(t => `<button class="pri" data-isz="${t}">Chọn object size ${t}…</button>`).join('')}<button id="mNo">Huỷ</button></div>`);
   document.querySelectorAll('[data-isz]').forEach(b => b.onclick = () => {
     const t = +b.dataset.isz; $('#modal').hidden = true;
-    objPicker({ title: `Object size ${t} cho slot xen`, size: t, onPick: id => {
-      const list = need.filter(c => c.tier - 1 === t);
-      pushUndo(); list.forEach(c => { c.interId = id; add(c, 'inter'); }); reeval(true);
-      toast(`Xen tier dùng ${esc(id)} cho ${list.length} cụm`);
-    } });
+    objPicker({
+      title: `Object size ${t} cho slot xen`, size: t, onPick: id => {
+        const list = need.filter(c => c.tier - 1 === t);
+        pushUndo(); list.forEach(c => { c.interId = id; add(c, 'inter'); }); reeval(true);
+        toast(`Xen tier dùng ${esc(id)} cho ${list.length} cụm`);
+      }
+    });
   });
 }

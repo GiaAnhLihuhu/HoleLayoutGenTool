@@ -12,6 +12,8 @@ import { cv, draw, fit } from './draw.js';
 import { openPalette } from './palette.js';
 import { renderRight } from './right-panel.js';
 import { toast } from './toast.js';
+import { startDraw, stopDraw } from './draw-mode.js';
+import { newBlankLayout } from '../app/blank.js';
 
 
 /** Gắn sự kiện DOM — main.js gọi sau khi mọi module đã nạp. */
@@ -21,6 +23,8 @@ export function init(){
   $('#palBtn').onclick=()=>openPalette($('#palBtn'));
   $('#pasteMap').onclick=()=>pasteAt();
   document.querySelectorAll('[data-bomb]').forEach(b=>b.onclick=()=>{if(!S.L){toast('Gen layout trước');return}S.placing='bomb_'+b.dataset.bomb;cv.style.cursor='crosshair';toast('Bấm lên map để đặt bomb '+b.dataset.bomb+' · giữ Shift để đặt nhiều · Esc để thôi')});
+  $('#blankBtn').onclick=newBlankLayout;
+  $('#drawBtn').onclick=()=>S.draw?stopDraw():startDraw();
   $('#undoBtn').onclick=undo;
   $('#redoBtn').onclick=redo;
   $('#fitBtn').onclick=fit;

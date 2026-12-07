@@ -5,7 +5,7 @@ import { $, esc } from '../core/dom.js';
 import { rad } from '../core/math.js';
 import { S } from '../core/state.js';
 import { num } from '../data/brief-parse.js';
-import { fillerId } from '../data/catalog.js';
+import { fillerId, levelName } from '../data/catalog.js';
 import { BSCALE } from '../gen/layout-util.js';
 import { slotsOf } from '../gen/patterns.js';
 import { showModal } from '../ui/modal.js';
@@ -111,12 +111,12 @@ export function exportUnity() {
     <label class="sm" data-tip="ID của MapTheme (HEAProjectData/Resources/MapThemes). Quyết định màu nền, tường, biển.">mapThemeID
       <select id="uTheme">${list.map(t => `<option ${t === def ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
     <div id="uSum" style="margin-top:10px"></div>
-    <div class="row" style="margin-top:12px"><button class="pri" id="uGo">Tải L${esc(String(B.level))}_unity.json</button><button id="mNo">Đóng</button></div>`);
+    <div class="row" style="margin-top:12px"><button class="pri" id="uGo">Tải ${esc(levelName(B))}_unity.json</button><button id="mNo">Đóng</button></div>`);
   render();
   $('#uTheme').onchange = render;
   $('#uGo').onclick = async () => {
     const level = render();
-    const js = JSON.stringify(level, null, 4); const fn = `L${B.level}_unity.json`;
+    const js = JSON.stringify(level, null, 4); const fn = `${levelName(B)}_unity.json`;
     if (await save(fn, js, 'application/json')) $('#modal').hidden = true;
     else showModal(`<h3>${esc(fn)}</h3><p class="mu">Trình xem này không cho tải file. Copy JSON bên dưới.</p><textarea style="min-height:300px" readonly>${esc(js)}</textarea><div class="row" style="margin-top:8px"><button id="mNo">Đóng</button></div>`, js);
   };
