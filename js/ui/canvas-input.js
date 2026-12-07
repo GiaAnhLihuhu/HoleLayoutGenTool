@@ -9,7 +9,8 @@ import { act, selC } from './actions.js';
 import { copySel, pasteAt } from './clipboard.js';
 import { W2S, cv, draw } from './draw.js';
 import { bboxOf } from '../gen/layout-util.js';
-import { hitSlot, objC, objClear, objDelete, objHas, objList, objPick, roleItem, yawClumps, yawObjs } from './edit-object.js';
+import { hitSlot, norm360, objC, objClear, objDelete, objHas, objList, objPick, roleItem, yawClumps, yawObjs } from './edit-object.js';
+import { dimsOf } from '../sim/overlap.js';
 import { renderInsp } from './inspector.js';
 import { closeMenu, openMenu } from './menu.js';
 import { addItemAt } from './palette.js';
@@ -45,7 +46,21 @@ let rc = null;   // vị trí bấm chuột phải: thả tại chỗ = mở b�
 /* ---------- nút scale: chọn cụm → kéo biểu tượng ở góc khung để phóng to / thu nhỏ (số object tự tăng / giảm) ---------- */
 function selBoxW() { const cs = selC().filter(c => c.kind !== 'bomb' && c.kind !== 'haz'); if (!cs.length || !S.L) return null; const b = bboxOf(cs); return { ...b, cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2 }; }
 function handlePos(v, w, h) { const b = selBoxW(); if (!b) return null; const [x, y] = W2S(b.x1, b.z1, v, w, h); const [x0] = W2S(b.x0, b.z1, v, w, h); return { x: x + 12, y: y - 12, rx: x0 - 12, ry: y - 12, b }; }
+/** Tay cầm xoay object (khi đang sửa object): đặt ở góc trên phải object chính. */
+function objHandle(v, w, h) {
+  const c = objC(); if (!c || !S.obj) return null; const s = slotsOf(c).find(q => q.i === S.obj.i); if (!s) return null;
+  const id = s.oid || roleItem(s.r, s.t); const [a, b2] = id ? dimsOf(id) : [FP(s.t), FP(s.t)]; const r = Math.max(a, b2) / 2 * v.sc;
+  const [x, y] = W2S(s.x, s.z, v, w, h); return { x: x + r * .75 + 12, y: y - r * .75 - 12, cx: s.x, cz: s.z, sx: x, sy: y };
+}
+function hitObjRot(e) { const r = cv.getBoundingClientRect(); const hp = objHandle(S.view, r.width, r.height); if (!hp) return null; return Math.hypot(e.clientX - r.left - hp.x, e.clientY - r.top - hp.y) < 13 ? hp : null; }
+function rotIcon(g, x, y, col) { g.save(); g.fillStyle = '#fff'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.stroke();
+  g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 4.8, -2.6, 1.9); g.stroke(); const ex = x + 4.8 * Math.cos(1.9), ey = y + 4.8 * Math.sin(1.9); g.beginPath(); g.moveTo(ex - 3.2, ey - .4); g.lineTo(ex, ey); g.lineTo(ex + .6, ey - 3.4); g.stroke(); g.restore(); }
 function selOverlay(g, w, h, v) {
+  if (S.obj) {                                        // chế độ sửa object: chỉ có tay cầm xoay object
+    const oh = objHandle(v, w, h); if (!oh) return;
+    if (drag && drag.mode === 'objRot') { g.save(); g.strokeStyle = '#ff7a00'; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(oh.sx, oh.sy); g.lineTo(oh.x, oh.y); g.stroke(); g.setLineDash([]); g.fillStyle = '#ff7a00'; g.font = '700 13px "Be Vietnam Pro",sans-serif'; const dv = -drag.deg; g.fillText((dv > 0 ? '↻ +' : dv < 0 ? '↺ ' : '') + dv + '°', oh.x + 14, oh.y - 8); g.restore(); }
+    rotIcon(g, oh.x, oh.y, '#ff7a00'); return;
+  }
   const hp = handlePos(v, w, h); if (!hp) return; const b = hp.b;
   if (drag && drag.mode === 'scaleH') {
     const f = drag.f || 1; const [x0, y0] = W2S(b.cx - (b.cx - b.x0) * f, b.cz + (b.z1 - b.cz) * f, v, w, h), [x1, y1] = W2S(b.cx + (b.x1 - b.cx) * f, b.cz - (b.cz - b.z0) * f, v, w, h);
@@ -74,6 +89,7 @@ export function init() {
     const pan = e.button === 1 || e.button === 2 || spaceDown;
     rc = e.button === 2 ? [e.clientX, e.clientY, x, z] : null;
     if (S.drawH && !pan) { S.drawH.down(e, x, z); return }
+    { const ho = !pan && S.obj && hitObjRot(e); if (ho) { pushUndo(); drag = { mode: 'objRot', cx: ho.cx, cz: ho.cz, a0: Math.atan2(z - ho.cz, x - ho.cx), deg: 0, base: objList().map(o => [o.c, o.i, o.c.sya?.[o.i] || 0]) }; draw(); return } }
     { const hr = !pan && !S.obj && hitRot(e); if (hr) { drag = { mode: 'rotH', cx: hr.cx, cz: hr.cz, a0: Math.atan2(z - hr.cz, x - hr.cx), deg: 0 }; draw(); return } }
     { const hb = !pan && hitHandle(e); if (hb) { drag = { mode: 'scaleH', cx: hb.cx, cz: hb.cz, d0: Math.max(.5, Math.hypot(x - hb.cx, z - hb.cz)), f: 1 }; draw(); return } }
     if (S.placing && !pan) { addItemAt(S.placing, +x.toFixed(2), +z.toFixed(2)); if (!e.shiftKey) { S.placing = null; cv.style.cursor = '' } return }
@@ -98,7 +114,10 @@ export function init() {
     const rem = e.metaKey || e.ctrlKey; if (!e.shiftKey && !rem) S.sel.clear(); const r = cv.getBoundingClientRect(); drag = { mode: 'box', rem, bx: e.clientX - r.left, by: e.clientY - r.top }; box = [drag.bx, drag.by, drag.bx, drag.by]; renderInsp(); draw()
   });
   cv.addEventListener('pointermove', e => {
-    const [x, z] = s2w(e.clientX, e.clientY); S.mouse = [x, z]; if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.move(e, x, z); return } if (!drag) { slotTip(e, x, z); cv.style.cursor = hitRot(e) ? 'grab' : hitHandle(e) ? 'nesw-resize' : (S.placing ? 'crosshair' : ''); return }
+    const [x, z] = s2w(e.clientX, e.clientY); S.mouse = [x, z]; if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.move(e, x, z); return } if (!drag) { slotTip(e, x, z); cv.style.cursor = hitObjRot(e) || hitRot(e) ? 'grab' : hitHandle(e) ? 'nesw-resize' : (S.placing ? 'crosshair' : ''); return }
+    if (drag.mode === 'objRot') { let d = (Math.atan2(z - drag.cz, x - drag.cx) - drag.a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180; d = e.altKey ? Math.round(d) : Math.round(d / 15) * 15; drag.deg = d;
+      // kéo ngược chiều kim đồng hồ trên màn hình = góc toán học dương = yaw Unity âm
+      drag.base.forEach(([c, i, y0]) => { c.sya = c.sya || c.pts.map(() => 0); c.sya[i] = norm360(y0 - d); c.ver = (c.ver || 0) + 1; c._k = null; }); slotTip(null); draw(); return }
     if (drag.mode === 'rotH') { let d = (Math.atan2(z - drag.cz, x - drag.cx) - drag.a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180; drag.deg = e.altKey ? Math.round(d) : Math.round(d / 15) * 15; slotTip(null); draw(); return }
     if (drag.mode === 'scaleH') { drag.f = Math.max(.3, Math.min(4, Math.hypot(x - drag.cx, z - drag.cz) / drag.d0)); draw(); return } slotTip(null);
     if (drag.mode === 'obj') {
@@ -115,7 +134,7 @@ export function init() {
   });
   cv.addEventListener('pointerup', e => {
     if (e.button === 2 && rc && Math.hypot(e.clientX - rc[0], e.clientY - rc[1]) < 5 && !S.draw) { drag = null; const [x, z] = [rc[2], rc[3]]; rc = null; openCtxMenu(e, x, z, hit(x, z)); return }
-    if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.up(e); return } if (!drag) return; if (drag.mode === 'rotH') { const d = drag.deg; drag = null; if (d) act('rot', d); else draw(); return } if (drag.mode === 'scaleH') { const f = drag.f; drag = null; if (Math.abs(f - 1) > .02) act('grow', f); else draw(); return }
+    if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.up(e); return } if (!drag) return; if (drag.mode === 'objRot') { const d = drag.deg; drag = null; if (!d) S.undo.pop(); reeval(true); return } if (drag.mode === 'rotH') { const d = drag.deg; drag = null; if (d) act('rot', d); else draw(); return } if (drag.mode === 'scaleH') { const f = drag.f; drag = null; if (Math.abs(f - 1) > .02) act('grow', f); else draw(); return }
     if (drag.mode === 'objbox') {
       const cr = cv.getBoundingClientRect(); const bx = box || [0, 0, 0, 0]; box = null; const m = drag; drag = null;
       if (Math.abs(bx[2] - bx[0]) < 5 && Math.abs(bx[3] - bx[1]) < 5) { if (!m.add && !m.rem) objClear(); renderInsp(); draw(); return }

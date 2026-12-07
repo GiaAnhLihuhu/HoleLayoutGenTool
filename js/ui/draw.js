@@ -127,7 +127,8 @@ export function drawMap(g, w, h, v, opt = {}) {
         else { g.fillStyle = /^G/.test(s.r) ? '#fff' : (s.t >= 5 ? '#fff' : '#222'); g.fillText(String(s.t), x, y + fs * .36) }
       }
       if (st.n > 1 && rr >= 3) badges.push([x, y, Math.max(rx, ry) * .8 + rr * .2, st.n, g.globalAlpha]);
-      if (S.obj && objHas(c.id, s.i)) { g.strokeStyle = '#ff7a00'; g.lineWidth = S.obj.id === c.id && S.obj.i === s.i ? 3.5 : 2.5; shp(4); g.stroke() }
+      if (S.obj && objHas(c.id, s.i)) { g.strokeStyle = '#ff7a00'; g.lineWidth = S.obj.id === c.id && S.obj.i === s.i ? 3.5 : 2.5; shp(4); g.stroke();
+        /* mũi tên hướng (trục Z của object trong Unity) để thấy xoay cả với object tròn */ const fx = Math.sin(yr), fy = -Math.cos(yr), L2 = rM + 9; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + fx * L2, y + fy * L2); g.stroke(); g.beginPath(); g.moveTo(x + fx * L2, y + fy * L2); g.lineTo(x + fx * (L2 - 6) - fy * 4, y + fy * (L2 - 6) + fx * 4); g.lineTo(x + fx * (L2 - 6) + fy * 4, y + fy * (L2 - 6) - fx * 4); g.closePath(); g.fillStyle = '#ff7a00'; g.fill() }
     }
     g.globalAlpha = 1;
     if (c.custom && !c.draw && !c.autoFix) { const b0 = bboxOf([c]); const [a1, b1] = T(b0.x0, b0.z1); g.save(); g.fillStyle = '#ff7a00'; g.font = '700 10px "Be Vietnam Pro",sans-serif'; g.textAlign = 'left'; g.fillText('đã sửa tay', a1, b1 - 4); g.restore() }

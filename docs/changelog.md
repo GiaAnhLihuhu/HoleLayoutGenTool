@@ -228,3 +228,8 @@ Chạy bộ kiểm tra bất biến (`tests/sync-invariants.js`) qua 25 thao tá
 - Trước: combo cần support đúng tỉ lệ size (vd lõi to + viền nhỏ); brief thiếu size đó (hay layout trống) thì báo "Không dựng được combo này" — 8/15 combo hỏng với brief trống.
 - Giờ `comboSure`: thử với support trong brief; thiếu thì bù các size còn thiếu bằng object gợi ý (`suggestId`: theme của level, không phải container → theme khác cùng size). Lớp bù được gán object cụ thể nên tự vào All objects (SL theo map); đổi ở All objects là thay hết. Toast báo object nào được dùng tạm. Preview thư viện cũng dùng cách này. Thử với layout trống: 15/15 combo dựng được.
 - Files: `js/ui/palette.js`.
+
+## 2026-12-08 (31) — Tay cầm xoay riêng cho object
+- Khi đang sửa object (bấm đúp): object chính có nút xoay (vòng cam) ở góc trên phải; nắm kéo vòng quanh để xoay mọi object đang chọn tại chỗ (snap 15°, giữ Alt để xoay từng 1°), hiện số độ (↻ = theo chiều kim đồng hồ như Unity). Undo được.
+- Object đang chọn có mũi tên cam chỉ hướng (trục Z của object) — thấy được xoay cả với object tròn.
+- Files: `js/ui/canvas-input.js`, `js/ui/draw.js`.
