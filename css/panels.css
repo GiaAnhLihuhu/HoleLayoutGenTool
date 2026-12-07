@@ -40,3 +40,5 @@
 #briefForm td.mapn{text-align:center;font-variant-numeric:tabular-nums;font-size:12px;color:var(--mu)}
 #briefForm td.mapn.over{color:var(--red,#c0392b);font-weight:700}
 #briefForm td.mapn.under{color:var(--yel,#b8860b);font-weight:700}
+@keyframes hltFlash{0%,100%{box-shadow:none}30%,70%{box-shadow:0 0 0 3px var(--red,#c0392b)}}
+#dItems.flash{animation:hltFlash 1s ease 2;border-radius:8px}

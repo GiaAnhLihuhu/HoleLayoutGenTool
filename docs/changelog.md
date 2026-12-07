@@ -197,3 +197,17 @@ Chạy bộ kiểm tra bất biến (`tests/sync-invariants.js`) qua 25 thao tá
   1. Đè bên trong một unit: giãn đều cả unit quanh tâm (hệ số nhỏ nhất đủ hết đè, tối đa ×1.6); vòng mở màn thì nới bán kính từng vòng, tâm giữ ở spawn.
   2. Đè giữa các unit: dời nguyên khối từng unit; unit khoá và vòng mở màn đứng yên.
 - Đo trên 3 seed: hình cụm méo < 1% (trước đây vỡ hình), số cặp đè 320→84, 212→86, 130→29. Phần còn lại là chỗ map quá chật (cụm kẹt giữa các cụm đứng yên) — toast báo số còn lại.
+
+## 2026-12-07 (25) — Vẽ khi chưa chọn object: báo rõ
+- Chế độ vẽ mà chưa có object (hoặc mọi mục tỉ lệ 0): bấm lên map hiện toast hướng dẫn, panel cuộn tới mục "Object vẽ" và nháy viền đỏ; mục này hiện dòng cảnh báo đỏ khi trống. Trước đây bấm vẽ không có phản hồi.
+- Files: `js/ui/draw-mode.js`, `css/panels.css`.
+
+## 2026-12-07 (26) — Gỡ đè bớt giãn
+- Giãn trong cụm tối đa ×1.2 (trước ×1.6); dời cụm theo trung bình lực đẩy, nửa bước, mỗi cụm dời tối đa 2 m (trước không giới hạn, có cú đẩy thêm). Thà còn sót một ít cặp đè hơn là cụm chạy xa.
+- Đo: cụm dời trung bình ~0.5–0.65 m, xa nhất 2 m (trước tới 4 m); số cặp đè 111→68, 130→26. Hai giới hạn nằm ở `FIX` đầu file `js/ui/overlap-fix.js` nếu cần chỉnh.
+
+## 2026-12-07 (27) — Map vẽ đúng kích thước thật; bỏ báo đè "vừa chạm"
+- Nguyên nhân báo đè mà nhìn không thấy: map vẽ mọi object bằng vòng tròn footprint trung bình theo size (vd Apple_Whole_3 vẽ 2.44 m nhưng collider thật 3.0 m; Banana_3 vẽ tròn 3.5 m nhưng thật 1.3 × 6.5 m), còn kiểm tra đè dùng kích thước collider thật trong Unity.
+- Giờ map vẽ mỗi object bằng elip theo kích thước collider thật (`data/shape-unity.json`, cùng hệ số TOL với kiểm tra đè); thiếu số đo thì dùng footprint như cũ. Object đè nhau trên map giờ nhìn thấy đúng như khi vào Unity.
+- Cặp lấn nhau dưới 5 cm (`MIN_DEPTH`) coi là vừa chạm, không tính đè (sample: 47/320 cặp thuộc loại này).
+- Files: `js/ui/draw.js`, `js/sim/overlap.js`.

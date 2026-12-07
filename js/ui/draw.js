@@ -9,6 +9,7 @@ import { radOf, slotsOf } from '../gen/patterns.js';
 import { box } from './canvas-input.js';
 import { objHas, roleItem } from './edit-object.js';
 import { hiBomb, hiMatch, hiOn } from './hi-filter.js';
+import { TOL, dimsOf } from '../sim/overlap.js';
 import { chunk } from './picker.js';
 
 export const cv = $('#cv');
@@ -105,25 +106,28 @@ export function drawMap(g, w, h, v, opt = {}) {
     for (const s of ss) {
       const st = stk.get(s.x.toFixed(2) + ',' + s.z.toFixed(2)); if (st.n > 1 && (s.l || 0) < st.top) continue;
       g.globalAlpha = hion && !hiMatch(s, c, st.n) ? .18 : 1;
-      const [x, y] = T(s.x, s.z); const rr = Math.max(1.2, FP(s.t) / 2 * sc * .92);
+      /* Kích thước thật (collider Unity, elip sx × sz) để nhìn trên map khớp với kiểm tra đè; thiếu số đo thì dùng footprint theo size. */
+      const oid = s.oid || roleItem(s.r, s.t); const [dx0, dz0] = oid ? dimsOf(oid) : [FP(s.t), FP(s.t)];
+      const [x, y] = T(s.x, s.z); const rx = Math.max(1.2, dx0 / 2 * sc * TOL), ry = Math.max(1.2, dz0 / 2 * sc * TOL); const rr = Math.min(rx, ry), rM = Math.max(rx, ry);
+      const shp = (k = 0) => { g.beginPath(); g.ellipse(x, y, Math.max(.5, rx + k), Math.max(.5, ry + k), 0, 0, TAU) };
       if (/^G/.test(s.r)) { g.fillStyle = GCOL[s.r] || '#e5383b'; g.strokeStyle = '#1b1b1b'; g.lineWidth = Math.max(1, Math.min(2, sc * .18)) }
       else if (s.r === 'F') { g.fillStyle = dark ? '#55544f' : '#ece6d8'; g.strokeStyle = dark ? '#8a887e' : '#a59d89'; g.lineWidth = 1 }
       else { g.fillStyle = supCol(s.t); g.strokeStyle = dark ? '#24262b' : '#7d7768'; g.lineWidth = .8 }
-      g.beginPath(); g.arc(x, y, rr, 0, TAU); g.fill(); if (rr > 2.5) { if (s.r === 'F') g.setLineDash([2, 2]); g.stroke(); if (s.r === 'F') g.setLineDash([]) }
-      const oid = s.oid || roleItem(s.r, s.t); let shown = false;
+      shp(); g.fill(); if (rr > 2.5) { if (s.r === 'F') g.setLineDash([2, 2]); g.stroke(); if (s.r === 'F') g.setLineDash([]) }
+      let shown = false;
       if (rr >= 15 && oid && opt.img !== false) {
         const im = imgFor(oid); if (im) {
-          g.save(); g.beginPath(); g.arc(x, y, rr - 1, 0, TAU); g.clip(); g.fillStyle = '#fff'; g.fill(); g.drawImage(im, x - rr, y - rr, 2 * rr, 2 * rr); g.restore();
-          g.strokeStyle = /^G/.test(s.r) ? GCOL[s.r] : s.r === 'F' ? '#a59d89' : '#6c6658'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, rr - 1, 0, TAU); g.stroke(); shown = true
+          g.save(); shp(-1); g.clip(); g.fillStyle = '#fff'; g.fill(); g.drawImage(im, x - rM, y - rM, 2 * rM, 2 * rM); g.restore();
+          g.strokeStyle = /^G/.test(s.r) ? GCOL[s.r] : s.r === 'F' ? '#a59d89' : '#6c6658'; g.lineWidth = 2.5; shp(-1); g.stroke(); shown = true
         }
       }
       if (rr >= 6) {/* ký hiệu: số size; gần thì ảnh object + nhãn "G1 · 3" (vai trò · size). Rê chuột để xem tên object. */
         const fs = Math.round(clamp(rr * .62, 9, 12)); g.font = `700 ${fs}px "Be Vietnam Pro",sans-serif`; g.textAlign = 'center';
-        if (shown) { const lab = (s.r === 'F' ? '' : s.r + ' · ') + s.t; const w = g.measureText(lab).width + 6; g.fillStyle = /^G/.test(s.r) ? GCOL[s.r] : '#3d3a33'; g.fillRect(x - w / 2, y + rr - fs - 1, w, fs + 2); g.fillStyle = '#fff'; g.fillText(lab, x, y + rr - 2) }
+        if (shown) { const lab = (s.r === 'F' ? '' : s.r + ' · ') + s.t; const w = g.measureText(lab).width + 6; g.fillStyle = /^G/.test(s.r) ? GCOL[s.r] : '#3d3a33'; g.fillRect(x - w / 2, y + ry - fs - 1, w, fs + 2); g.fillStyle = '#fff'; g.fillText(lab, x, y + ry - 2) }
         else { g.fillStyle = /^G/.test(s.r) ? '#fff' : (s.t >= 5 ? '#fff' : '#222'); g.fillText(String(s.t), x, y + fs * .36) }
       }
-      if (st.n > 1 && rr >= 3) badges.push([x, y, rr, st.n, g.globalAlpha]);
-      if (S.obj && objHas(c.id, s.i)) { g.strokeStyle = '#ff7a00'; g.lineWidth = S.obj.id === c.id && S.obj.i === s.i ? 3.5 : 2.5; g.beginPath(); g.arc(x, y, rr + 4, 0, TAU); g.stroke() }
+      if (st.n > 1 && rr >= 3) badges.push([x, y, Math.max(rx, ry) * .8 + rr * .2, st.n, g.globalAlpha]);
+      if (S.obj && objHas(c.id, s.i)) { g.strokeStyle = '#ff7a00'; g.lineWidth = S.obj.id === c.id && S.obj.i === s.i ? 3.5 : 2.5; shp(4); g.stroke() }
     }
     g.globalAlpha = 1;
     if (c.custom && !c.draw && !c.autoFix) { const b0 = bboxOf([c]); const [a1, b1] = T(b0.x0, b0.z1); g.save(); g.fillStyle = '#ff7a00'; g.font = '700 10px "Be Vietnam Pro",sans-serif'; g.textAlign = 'left'; g.fillText('đã sửa tay', a1, b1 - 4); g.restore() }

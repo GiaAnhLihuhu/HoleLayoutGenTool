@@ -91,6 +91,11 @@ export function startDraw(opt = {}) {
   S.draw = { tool, p, items, ctrl, ghost: null, editing: ed ? ed.id : null, dabs: [] };
   cv.style.cursor = 'crosshair'; S.overlay = overlay; S.drawH = handlers; renderDrawPanel(); draw(); $('#insp').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
+/** Chưa có object để vẽ: báo rõ + nháy khung chọn object ở panel. */
+function needItems() {
+  toast('Chưa chọn object để vẽ. Ở panel bên phải, mục "Object vẽ": chọn Goal / support hoặc bấm + Object… rồi vẽ.');
+  const sec = document.querySelector('#dItems'); if (sec) { sec.scrollIntoView({ block: 'center', behavior: 'smooth' }); sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash'); }
+}
 export function stopDraw() { S.draw = null; S.overlay = null; S.drawH = null; cv.style.cursor = ''; renderInsp(); draw(); syncBtn(); }
 function syncBtn() { const b = $('#drawBtn'); if (b) b.classList.toggle('on', !!S.draw); }
 
@@ -114,7 +119,7 @@ export function regenDrawn(c) {
 }
 function commit() {
   const D = S.draw; if (!D) return;
-  if (!D.items.length) { toast('Chọn object để vẽ trước (+ Goal / support hoặc + Object…)'); return; }
+  if (!D.items.some(it => (it.w ?? 1) > 0)) { needItems(); return; }
   const pts = finalPts(D);
   if (!pts.length) { toast(D.p.avoid ? 'Nét vẽ chưa có object nào (mọi điểm đều đè lên object có sẵn; tắt “Tránh đè” nếu muốn vẽ đè)' : 'Nét vẽ chưa có object nào'); return; }
   pushUndo();
@@ -134,6 +139,7 @@ const handlers = {
   down(e, x, z) {
     const D = S.draw; const tol = 10 / S.view.sc;
     if (D.tool === 'erase') { pushUndo(); drag = { erase: true }; erase(x, z); return true; }
+    if (!D.items.some(it => (it.w ?? 1) > 0)) { needItems(); return true; }
     if (D.tool === 'brush') { D.p.seed = (Math.random() * 1e9) | 0; D.ctrl = [[x, z]]; drag = { brush: true }; draw(); return true; }
     const hi = D.ctrl.findIndex(q => hyp(q[0] - x, q[1] - z) < tol);
     if (hi >= 0) {
@@ -243,8 +249,8 @@ export function renderDrawPanel() {
   el.innerHTML = `<h3 class="sec">Vẽ pattern ${D.editing != null ? '<span class="mu sm">· đang vẽ lại cụm #' + D.editing + '</span>' : ''}</h3>
     <div class="row dtools">${Object.entries(DTOOLS).map(([k, [l, key]]) => `<button data-dt="${k}" class="${D.tool === k ? 'on' : ''}" data-tip="${esc(HINT[k])} (phím ${key})">${l}</button>`).join('')}</div>
     <p class="note">${esc(HINT[D.tool])} Giữ Alt để tắt bắt điểm.</p>
-    ${D.tool === 'erase' ? '' : `<h3 class="sec">Object vẽ</h3>${items || '<p class="mu sm">Chưa có mục nào.</p>'}
-    <div class="row" style="margin-top:6px"><select id="dAddR" aria-label="Thêm vai trò"><option value="">+ Goal / support…</option>${roles.map(r => `<option>${r} · ${esc(roleObj(r)?.id || '')}</option>`).join('')}</select><button id="dAddO" data-tip="Thêm một object bất kỳ trong catalog (tính là filler).">+ Object…</button></div>
+    ${D.tool === 'erase' ? '' : `<div id="dItems"><h3 class="sec">Object vẽ</h3>${items || '<p class="note" style="color:var(--red,#c0392b);font-weight:600">⚠ Chưa có object để vẽ. Chọn Goal / support hoặc bấm + Object… bên dưới.</p>'}
+    <div class="row" style="margin-top:6px"><select id="dAddR" aria-label="Thêm vai trò"><option value="">+ Goal / support…</option>${roles.map(r => `<option>${r} · ${esc(roleObj(r)?.id || '')}</option>`).join('')}</select><button id="dAddO" data-tip="Thêm một object bất kỳ trong catalog (tính là filler).">+ Object…</button></div></div>
     <div class="g2" style="margin-top:6px">${field('mode', 'Trộn', `<select data-dp="mode"><option value="mix" ${p.mode === 'mix' ? 'selected' : ''}>Theo tỉ lệ</option><option value="seq" ${p.mode === 'seq' ? 'selected' : ''}>Lặp theo thứ tự</option></select>`, 'Theo tỉ lệ: bốc ngẫu nhiên theo số ở mỗi mục. Lặp theo thứ tự: theo chuỗi số mục, ví dụ 1,2,1,3.')}
       ${p.mode === 'seq' ? field('seq', 'Chuỗi', inp('seq', p.seq), 'Số thứ tự mục, cách nhau dấu phẩy. Ví dụ 1,2 = xen kẽ.') : ''}
       ${field('kp', 'Khoảng cách', inp('kp', p.kp, 'type="number" min="1" max="1.8" step="0.05"'), 'Bội số footprint của object lớn nhất: 1.0 sát nhau, 1.3–1.6 thưa.')}
