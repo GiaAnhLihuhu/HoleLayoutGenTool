@@ -29,7 +29,7 @@ export function growUnits(cs, f) {
     const ux = mem.reduce((a, c) => a + c.cx, 0) / mem.length, uz = mem.reduce((a, c) => a + c.cz, 0) / mem.length;
     for (const c of mem) {
       before += c.n | 0;
-      if (c.kind === 'open') {                                   // vòng mở màn: giữ tâm ở spawn, nới bán kính từng vòng
+      if (c.kind === 'open' && c.rings) {                                   // vòng mở màn: giữ tâm ở spawn, nới bán kính từng vòng
         c.rings.forEach(r => { r.r = +(r.r * f).toFixed(2); r.n = Math.max(3, Math.round(TAU * r.r / (FP(r.t) * 1.05))); }); c.n = c.rings.reduce((a, r) => a + r.n, 0);
       } else {
         c.cx = +(ux + (c.cx - ux) * f).toFixed(2); c.cz = +(uz + (c.cz - uz) * f).toFixed(2); c.ax = c.cx; c.az = c.cz;

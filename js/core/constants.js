@@ -3,7 +3,7 @@ import { PI } from './math.js';
 
 export const FP0 = [0, 1.13, 2.31, 2.91, 3.78, 4.40, 5.49, 6.58, 7.57, 8.69, 9.84, 11.41];
 export const INC = [0, 1, 3, 3, 9, 9, 15, 15, 20, 20, 25, 25];
-export const GCOL = { G1: '#e5383b', G2: '#f48c06', G3: '#2a9d47', G4: '#1f6feb' };
+export const GCOL = { G1: '#e5383b', G2: '#f48c06', G3: '#2a9d47', G4: '#1f6feb', G5: '#8e44ad' };
 export const TAGS = ['Relief', 'Bonus', 'Normal', 'Hard', 'Super Hard', 'Extreme'];
 export const DENS = { Relief: .30, Bonus: .30, Normal: .35, Hard: .40, 'Super Hard': .45, Extreme: .45 };
 export const COST0 = [0, 10, 30, 60, 110, 180, 270, 380, 520, 700, 900];

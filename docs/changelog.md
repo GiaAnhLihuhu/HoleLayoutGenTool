@@ -2,6 +2,15 @@
 
 Ghi lại mọi thay đổi trong thư mục này, mới nhất ở trên.
 
+## 2026-12-07 (9) — Bảng chuột phải, object vẽ lên brief
+
+- **Bấm chuột phải lên map** (`js/ui/ctx-menu.js`): mở bảng thao tác nhanh tại con trỏ.
+  - Trên cụm: Gộp cụm (khi chọn ≥ 2), Phóng to / Thu nhỏ 10%, Nhân bản, Copy, Dán ở đây, Xoay 15°, Vẽ lại cụm, Đổi pattern / vai trò, Sinh lại cụm, Khoá, Xoá; có ghi phím tắt.
+  - Bấm phải vào cụm chưa chọn thì chọn cụm đó; đang chọn nhiều cụm thì giữ nguyên để gộp.
+  - Chỗ trống: Dán ở đây, Vẽ pattern, Gỡ đè cả map.
+  - Kéo chuột phải vẫn là pan.
+- **Object vẽ hiện lên brief bên trái** (`js/ui/brief-sync.js`): vẽ bằng object lấy từ catalog (không có trong brief) thì object đó tự thêm thành một Support mới; slot vẽ chuyển sang vai trò của Support đó. Số lượng của Support thêm theo cách này luôn bằng số trên map (vẽ thêm, tẩy, phóng to đều cập nhật).
+
 ## 2026-12-07 (8) — Nút scale kéo được, bút vẽ tự do
 
 - **Nút scale trên map**: chọn cụm → góc trên phải khung chọn có biểu tượng ⤢; nắm kéo ra / vào để phóng to / thu nhỏ (khung cam xem trước + hệ số ×), thả tay là áp dụng, số object tự tăng / giảm. Nút − / + và phím `-` / `=` vẫn dùng được.
@@ -100,3 +109,48 @@ Ghi lại mọi thay đổi trong thư mục này, mới nhất ở trên.
 ## 2026-12-07 — Tách module
 
 - Tách bản một-file thành 45 ES module (`js/`), 6 file CSS (`css/`), thêm `tests/run.mjs`, ESLint, README. Hành vi giữ nguyên (đã so trên 8 seed).
+
+## 2026-12-07 (10) — Goal lấy từ support: tô sáng + xoá liên kết
+- Brief › Support: dòng có cùng object với một Goal được tô màu của goal đó + tag `Gk`.
+- Xoá một bên (Goal hoặc Support) sẽ xoá object đó ở cả hai bên.
+- Role trên map được đánh số lại (`remapRoles`); cụm của role bị xoá chuyển thành filler (F).
+- Files: `js/ui/brief-form.js`, `css/panels.css`.
+
+## 2026-12-07 (11) — Goal ↔ All objects hai chiều, đồng bộ số lượng
+- Đổi tên mục "Support" thành "All objects"; nút "+ Support" → "+ Object".
+- Mỗi goal luôn có một dòng cùng ID trong All objects (cờ `goal`, tô màu + tag `Gk`). Thêm goal mới → tự thêm dòng; chọn goal trùng object đã có → dòng đó được đánh dấu.
+- Số lượng (SL) đồng bộ: sửa ở Goal hay All objects đều cập nhật bên kia. Đổi object ở một bên thì bên kia đổi theo.
+- Dòng cờ `goal` không được Gen rải thêm (tránh nhân đôi số goal), không dùng làm filler / xen tier / palette.
+- Files: `js/ui/brief-form.js` (syncGoalRows), `js/ui/picker.js`, `js/gen/mosaic.js`, `js/data/catalog.js`, `js/ui/ops.js`, `js/gen/patterns.js`, `js/ui/palette.js`.
+
+## 2026-12-07 (12) — Goal chỉ chọn từ All objects
+- Thứ tự brief: All objects trước, Goal sau, kèm dòng hướng dẫn "Bước 1 / Bước 2".
+- Nút ★ trên mỗi object chưa là goal: chọn object đó làm goal (tối đa 4).
+- "+ Goal" và bấm vào item của goal mở bảng chọn chỉ gồm các object trong All objects chưa làm goal; All objects trống thì báo thêm object trước.
+- Goal lấy SL theo object nguồn; vẫn đồng bộ SL hai chiều và xoá một bên là xoá hai bên.
+- `syncGoalRows` chỉ gắn/bỏ cờ goal (không tự xoá dòng); đổi item ở goal không còn đổi tên object nguồn.
+- Files: `js/ui/brief-form.js`, `js/ui/picker.js` (goalPicker, setGoal, tham số `only` của objPicker).
+
+## 2026-12-07 (13) — Max hole size / Max goal size tự tính
+- Bỏ ô nhập "Max hole". Thay bằng 2 ô chỉ đọc:
+  - **Max hole size**: cho hố ăn hết object trong All objects (ăn object vừa size hố, lớn lên rồi ăn tiếp; điểm theo INC, lên stage theo bảng stage), size hố = stage cuối + 1. Có dấu ! nếu còn object to hơn hố không ăn được.
+  - **Max goal size**: size lớn nhất trong các goal đã chọn; chữ đỏ nếu lớn hơn Max hole size.
+- Giá trị tính lại mỗi lần đổi brief (`calcHole` trong `js/ui/brief-form.js`); `b.maxHole` / `b.reqHole` vẫn dùng cho eval và vòng mở màn như cũ, số từ sheet bị ghi đè.
+- Files: `js/ui/brief-form.js`, `css/panels.css`.
+
+## 2026-12-07 (14) — Tối đa 5 goal
+- Giới hạn goal từ 4 → 5 (`MAXG` trong `js/ui/picker.js`): nút ★ / + Goal, đọc brief từ sheet (Goal 1–5).
+- Thêm màu G5 (tím #8e44ad) vào `GCOL`, chú thích map và ảnh PNG xuất.
+- Files: `js/core/constants.js`, `js/ui/picker.js`, `js/ui/brief-form.js`, `js/data/brief-parse.js`, `js/ui/draw.js`, `js/io/export.js`.
+
+## 2026-12-07 (15) — Cho xoá object / cả cụm vòng mở màn
+- Delete / menu Xoá giờ xoá được cả cụm vòng mở màn (trước bị lọc bỏ). Xoá hết thì eval báo đỏ "Thiếu vòng mở màn".
+- Bấm đúp một object trong vòng mở màn rồi Delete để xoá riêng object đó (cụm chuyển thành custom như cụm thường, vẫn là vòng mở màn, vẫn đi theo spawn).
+- Chặn lỗi khi vòng mở màn đã custom: layers, transform (scale), inspector chỉ dùng `rings` khi còn rings.
+- Files: `js/ui/actions.js`, `js/ui/layers.js`, `js/ui/transform.js`, `js/ui/inspector.js`.
+
+## 2026-12-07 (16) — Chọn nhiều object khi sửa từng object
+- Đang sửa object (bấm đúp vào một object): Shift + bấm thêm object, Ctrl/Cmd + bấm bỏ bớt, kéo trên vùng trống để chọn vùng (Shift/Ctrl khi kéo để thêm/bớt). Chọn được object ở nhiều cụm cùng lúc; cụm khoá bị bỏ qua.
+- Kéo một object đã chọn thì di chuyển cả nhóm. Bấm vùng trống (không kéo) hoặc Esc để thoát.
+- Inspector khi chọn ≥ 2 object: đổi vai trò, đổi object (catalog), bỏ object riêng, xoá hàng loạt (Delete).
+- Files: `js/ui/edit-object.js` (S.objs, objList/objPick/objEach/objClear, objDelete nhiều object), `js/ui/canvas-input.js`, `js/ui/inspector.js`, `js/ui/draw.js`.

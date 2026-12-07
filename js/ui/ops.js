@@ -20,7 +20,7 @@ export function setOp(cs, o, on) {
     if (/^G/.test(c.role || '')) { skip.push(`#${c.id}: cụm goal`); continue; }
     if ((c.tier | 0) <= 1) { skip.push(`#${c.id}: đã là size 1`); continue; }
     const tt = c.tier - 1;
-    if ((S.brief?.sup || []).some(o2 => o2.size === tt && o2.id)) continue;
+    if ((S.brief?.sup || []).some(o2 => o2.size === tt && o2.id && !o2.goal)) continue;
     need.push(c);
   }
   const ok = cs.filter(c => !skip.some(x => x.startsWith(`#${c.id}:`)));

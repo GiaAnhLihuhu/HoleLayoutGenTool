@@ -11,7 +11,7 @@ import { UN, regionOf } from '../gen/layout-util.js';
 import { slotsOf } from '../gen/patterns.js';
 import { act, selC } from './actions.js';
 import { draw } from './draw.js';
-import { objC, objDelete, roleItem, uncustomize } from './edit-object.js';
+import { objC, objClear, objDelete, objEach, objList, roleItem, uncustomize } from './edit-object.js';
 import { fillThumbs, objPicker } from './picker.js';
 import { setOp } from './ops.js';
 import { bindLayers, layersHTML } from './layers.js';
@@ -33,8 +33,15 @@ export function renderInsp() {
   }
   let c = L.clumps.find(c => c.id === S.focusId && ids.includes(c.id)) || L.clumps.find(c => c.id === ids[0]); if (!c) { el.innerHTML = ''; return }
   const mem = c.uid != null && c.uid >= 0 ? L.clumps.filter(o => o.uid === c.uid) : [c];
-  const oc = objC(); let objH = '';
-  if (oc && S.obj.i < oc.n) {
+  const oc = objC(); let objH = ''; const ol = objList();
+  if (ol.length > 1) {
+    const rs0 = new Set(ol.map(o => o.c.sr[o.i] || o.c.role)); const r0 = rs0.size === 1 ? [...rs0][0] : '';
+    const roles2 = ['F', ...S.brief.goals.map((g, k) => 'G' + (k + 1)), ...S.brief.sup.map((x, k) => 'S' + (k + 1))]; const nc = new Set(ol.map(o => o.c.id)).size;
+    objH = `<div style="border:2px solid #ff7a00;border-radius:10px;padding:8px;margin-bottom:10px"><b>${ol.length} object đã chọn</b><span class="mu"> · ${nc} cụm</span>
+      <p class="note" style="margin:4px 0">Shift + bấm: thêm · Ctrl/Cmd + bấm: bỏ bớt · kéo vùng trống: chọn vùng · kéo object đã chọn: di chuyển cả nhóm.</p>
+      <label data-tip="Đổi vai trò cho mọi object đang chọn.">Vai trò<select id="obR">${r0 ? '' : '<option value="" selected>— nhiều vai trò —</option>'}${roles2.map(r => `<option ${r === r0 ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+      <div class="row" style="margin-top:8px"><button id="obP" data-tip="Đặt cùng một object từ catalog cho mọi điểm đang chọn.">Đổi object…</button><button id="obC" data-tip="Bỏ object riêng, dùng lại object của vai trò.">Bỏ object riêng</button><button id="obD" data-tip="Xoá mọi object đang chọn (phím Delete).">Xoá ${ol.length} object</button><button id="obX" data-tip="Thoát chế độ sửa object (Esc).">Xong</button></div></div>`;
+  } else if (oc && S.obj.i < oc.n) {
     c = oc; const i = S.obj.i; const role = oc.sr[i] || oc.role; const oid = oc.sid[i] || roleItem(role, oc.st[i]); const cat = S.byId.get(oid); const rs = roleSize(role);
     const roles2 = ['F', ...S.brief.goals.map((g, k) => 'G' + (k + 1)), ...S.brief.sup.map((x, k) => 'S' + (k + 1))];
     objH = `<div style="border:2px solid #ff7a00;border-radius:10px;padding:8px;margin-bottom:10px"><div class="row" style="gap:8px;align-items:center"><span class="th" style="width:52px;height:52px" data-img="${cat && cat.ic >= 0 ? cat.ic + ':' + cat.ip : ''}"></span>
@@ -44,7 +51,7 @@ export function renderInsp() {
       <label data-tip="Kéo object trên map để di chuyển (snap 0.25 m, giữ Alt để tắt snap).">Vị trí<span class="mu" style="display:block;margin-top:6px">kéo trên map</span></label></div>
       <div class="row" style="margin-top:8px"><button id="obP" data-tip="Chọn object khác từ catalog cho riêng điểm này.">Đổi object…</button>${oc.sid[i] ? '<button id="obC" data-tip="Bỏ object riêng, dùng lại object của vai trò.">Bỏ object riêng</button>' : ''}<button id="obD" data-tip="Xoá object này khỏi cụm (phím Delete).">Xoá object</button><button id="obX" data-tip="Thoát chế độ sửa object (Esc).">Xong</button></div></div>`
   }
-  const fixed = ['bomb', 'haz', 'path'].includes(c.kind); const isOpen = c.kind === 'open';
+  const fixed = ['bomb', 'haz', 'path'].includes(c.kind); const isOpen = c.kind === 'open' && !!c.rings;
   const dist = L.districts?.[c.did]?.name || '—'; const reg = L.outline ? 'ABC'[regionOf(L.outline, c.cx, c.cz) % 3] + (3 - Math.floor(regionOf(L.outline, c.cx, c.cz) / 3)) : '—';
   const whole = `<h3 class="sec">Cả cụm</h3><div class="kv" style="margin-bottom:6px"><span class="mu">Cụm</span><b>${esc(isOpen ? c.name : fixed ? c.name : (UN[c.utype] || c.name || PN[c.pat] || c.pat))}${c.lm ? ' · landmark' : ''}</b><span class="mu">Khu</span><span>${esc(dist)}</span><span class="mu">Vùng</span><span>${reg}</span><span class="mu">Tổng object</span><span>${mem.reduce((a, m) => a + slotsOf(m).length, 0)}</span></div>
   ${c.kind === 'bomb' ? `<div class="g2"><label>Size<select data-f="size">${['L', 'M', 'S'].map(x => `<option ${x === c.size ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Kiểu<select data-f="bk">${['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8'].map(x => `<option ${x === c.bk ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>` : ''}
@@ -62,9 +69,14 @@ export function renderInsp() {
   if ($('#reDraw')) $('#reDraw').onclick = () => startDraw({ editing: c.id });
   fillThumbs(el);
   if ($('#unC')) $('#unC').onclick = () => { pushUndo(); uncustomize(c); S.obj = null; reeval(true) };
-  if (objH) {
+  if (objH && ol.length > 1) {
+    $('#obR').onchange = e => { const v = e.target.value; if (!v) return; objEach((c2, j) => { c2.sr[j] = v; const t = c2.sid[j] ? S.byId.get(c2.sid[j])?.pts : roleSize(v); c2.st[j] = t || c2.st[j]; }) };
+    $('#obC').onclick = () => objEach((c2, j) => { c2.sid[j] = null; c2.st[j] = roleSize(c2.sr[j] || c2.role) || c2.st[j]; });
+    $('#obD').onclick = objDelete; $('#obX').onclick = () => { objClear(); renderInsp(); draw() };
+    $('#obP').onclick = () => objPicker({ anchor: $('#obP'), cur: null, title: 'Chọn object cho ' + ol.length + ' điểm', onPick: id => objEach((c2, j) => { c2.sid[j] = id; c2.st[j] = S.byId.get(id).pts; }) });
+  } else if (objH) {
     const oc2 = objC(), i = S.obj.i; $('#obR').onchange = e => { pushUndo(); oc2.sr[i] = e.target.value; const t = oc2.sid[i] ? S.byId.get(oc2.sid[i])?.pts : roleSize(e.target.value); oc2.st[i] = t || oc2.st[i]; oc2.ver++; reeval(true) };
-    $('#obD').onclick = objDelete; $('#obX').onclick = () => { S.obj = null; renderInsp(); draw() }; if ($('#obC')) $('#obC').onclick = () => { pushUndo(); oc2.sid[i] = null; oc2.st[i] = roleSize(oc2.sr[i]) || oc2.st[i]; oc2.ver++; reeval(true) };
+    $('#obD').onclick = objDelete; $('#obX').onclick = () => { objClear(); renderInsp(); draw() }; if ($('#obC')) $('#obC').onclick = () => { pushUndo(); oc2.sid[i] = null; oc2.st[i] = roleSize(oc2.sr[i]) || oc2.st[i]; oc2.ver++; reeval(true) };
     $('#obP').onclick = () => objPicker({ anchor: $('#obP'), cur: oc2.sid[i] || roleItem(oc2.sr[i], oc2.st[i]), title: 'Chọn object cho điểm ' + (i + 1), onPick: id => { pushUndo(); oc2.sid[i] = id; oc2.st[i] = S.byId.get(id).pts; oc2.ver++; reeval(true) } })
   }
   el.querySelectorAll('[data-f]').forEach(i => i.onchange = () => {

@@ -33,7 +33,7 @@ export function renderPNG(){const b=bboxOf(S.L.clumps);const pad=30;const sc=cla
   g.fillStyle='#fff';g.fillRect(0,hh-110,w,110);g.fillStyle='#1b1f27';g.font='700 26px "Be Vietnam Pro",sans-serif';g.textAlign='left';
   g.fillText(`L${S.brief.level} · ${S.brief.theme} · ${S.brief.tag} · ${TPL[S.L.tpl]} · seed ${S.L.seed}`,24,hh-72);
   g.font='16px "Be Vietnam Pro",sans-serif';const ev=S.ev;g.fillText(`${ev.total} slot · ${ev.units.length} unit · size ratio ${ev.ratio.toFixed(2)}`,24,hh-44);
-  const lg=[['#e5383b','G1'],['#f48c06','G2'],['#2a9d47','G3'],['#1f6feb','G4'],[supCol(2),'Support'],['#ece6d8','Filler/path'],['#111','Spawn']];let x=24;g.font='14px "Be Vietnam Pro",sans-serif';
+  const lg=[['#e5383b','G1'],['#f48c06','G2'],['#2a9d47','G3'],['#1f6feb','G4'],['#8e44ad','G5'],[supCol(2),'Support'],['#ece6d8','Filler/path'],['#111','Spawn']];let x=24;g.font='14px "Be Vietnam Pro",sans-serif';
   lg.forEach(([col,t])=>{g.fillStyle=col;g.beginPath();g.arc(x+7,hh-22,7,0,TAU);g.fill();g.fillStyle='#333';g.fillText(t,x+18,hh-17);x+=g.measureText(t).width+44});
   g.strokeStyle='#d62f2f';g.lineWidth=3;g.beginPath();g.moveTo(x,hh-29);g.lineTo(x+12,hh-15);g.moveTo(x+12,hh-29);g.lineTo(x,hh-15);g.stroke();g.fillStyle='#333';g.fillText('Bomb L/M/S',x+18,hh-17);
   return c}

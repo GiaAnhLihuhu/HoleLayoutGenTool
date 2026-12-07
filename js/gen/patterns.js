@@ -189,7 +189,7 @@ export const keyOf = c => shapeKey(c) + '|' + c.rot + '|' + c.cx + '|' + c.cz;
 export function interSrc(c) {
   if (!(c.ops || []).includes('inter') || /^G/.test(c.role || '') || (c.tier | 0) <= 1) return null;
   if (c.interId) return 'id:' + c.interId;
-  const tt = c.tier - 1; const k = (S.brief?.sup || []).findIndex(o => o.size === tt && o.id);
+  const tt = c.tier - 1; const k = (S.brief?.sup || []).findIndex(o => o.size === tt && o.id && !o.goal);
   return k >= 0 ? 'S' + (k + 1) : null;
 }
 export function slotsOf(c) {

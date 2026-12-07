@@ -18,7 +18,7 @@ export const selC = () => S.L ? S.L.clumps.filter(c => S.sel.has(c.id)) : [];
 export function act(a, arg) {
   const L = S.L; if (!L) return; const cs = selC();
   if (a === 'lock') { pushUndo(); const v = !cs.every(c => c.locked); cs.forEach(c => c.locked = v) }
-  else if (a === 'del') { const d = cs.filter(c => c.kind !== 'open'); if (!d.length) return; pushUndo(); L.clumps = L.clumps.filter(c => !d.includes(c)); S.sel.clear() }
+  else if (a === 'del') { const d = cs; if (!d.length) return; pushUndo(); L.clumps = L.clumps.filter(c => !d.includes(c)); S.sel.clear() }
   else if (a === 'dup') {
     const d = cs.filter(c => c.kind !== 'open'); if (!d.length) return; pushUndo(); S.sel.clear(); const b = bboxOf(d); const dx = b.x1 - b.x0 + 2; const um = {};
     d.forEach(c => { const n = JSON.parse(snap(c)); n.id = newId(); if (c.uid != null && c.uid >= 0) { if (!um[c.uid]) um[c.uid] = Math.max(0, ...L.clumps.map(o => o.uid | 0)) + 1; n.uid = um[c.uid] } n.lm = false; n.cx = +(n.cx + dx).toFixed(2); n.ax = n.cx; n.az = n.cz; n.locked = false; L.clumps.push(n); S.sel.add(n.id) })

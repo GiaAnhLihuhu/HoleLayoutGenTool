@@ -25,7 +25,7 @@ const PATS = () => Object.keys(PAT).filter(p => !['open', 'bomb', 'haz', 'poly',
 
 /** Danh sách lớp của unit chứa clump c, trong → ngoài. */
 export function layersOf(c) {
-  if (c.kind === 'open') return c.rings.map((g, k) => ({ ring: true, k, role: g.role, t: g.t, n: g.n, id: g.id || null, c }));
+  if (c.kind === 'open' && c.rings) return c.rings.map((g, k) => ({ ring: true, k, role: g.role, t: g.t, n: g.n, id: g.id || null, c }));
   const L = S.L; const mem = c.uid != null && c.uid >= 0 ? L.clumps.filter(o => o.uid === c.uid) : [c];
   const cx = mem.reduce((a, m) => a + m.cx, 0) / mem.length, cz = mem.reduce((a, m) => a + m.cz, 0) / mem.length;
   const inner = m => { const ss = slotsOf(m); return ss.length ? Math.min(...ss.map(s => hyp(s.x - cx, s.z - cz))) : 0; };
@@ -91,7 +91,7 @@ function swap(a, b) {
 }
 function addLayer(c, where) {
   const ls = layersOf(c);
-  if (c.kind === 'open') {
+  if (c.kind === 'open' && c.rings) {
     const rs = c.rings;
     if (where === 'out') { const l = rs[rs.length - 1]; rs.push({ r: +(l.r + FP(l.t) * PITCH).toFixed(2), t: l.t, n: 0, role: l.role, ...(l.id ? { id: l.id } : {}) }); }
     else {

@@ -32,9 +32,9 @@ export function normBrief(b){if(!b)return;[...b.goals,...b.sup].forEach(o=>{if(o
 /** Object dùng cho slot filler / path (vai trò F, brief không chỉ định):
  *  support trong brief đúng size → object cùng theme, cùng size, không phải vật chứa (k = none) → support nhỏ nhất. */
 let fillMemo={key:'',m:new Map()};
-export function fillerId(B,t){if(!B)return null;const key=B.theme+'|'+B.sup.map(o=>o.id+':'+o.size).join(',');if(fillMemo.key!==key)fillMemo={key,m:new Map()};
+export function fillerId(B,t){if(!B)return null;const key=B.theme+'|'+B.sup.map(o=>o.id+':'+o.size+(o.goal?'g':'')).join(',');if(fillMemo.key!==key)fillMemo={key,m:new Map()};
   const m=fillMemo.m;if(m.has(t))return m.get(t);
-  const sup=B.sup.filter(o=>o.id&&S.byId.has(o.id)).sort((a,b)=>a.size-b.size);
+  const sup=B.sup.filter(o=>o.id&&!o.goal&&S.byId.has(o.id)).sort((a,b)=>a.size-b.size);
   let id=sup.find(o=>o.size===t)?.id;
   if(!id){const c=S.cat.filter(o=>o.theme===B.theme&&o.pts===t&&o.k==='none').sort((a,b)=>a.id.localeCompare(b.id))[0];id=c?.id||sup[0]?.id||null}
   m.set(t,id);return id}

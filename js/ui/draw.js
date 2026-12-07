@@ -7,7 +7,7 @@ import { regPoly } from '../gen/geom.js';
 import { BSCALE, bboxOf, hull, regionOf } from '../gen/layout-util.js';
 import { radOf, slotsOf } from '../gen/patterns.js';
 import { box } from './canvas-input.js';
-import { roleItem } from './edit-object.js';
+import { objHas, roleItem } from './edit-object.js';
 import { chunk } from './picker.js';
 
 export const cv = $('#cv');
@@ -115,7 +115,7 @@ export function drawMap(g, w, h, v, opt = {}) {
         if (shown) { const lab = (s.r === 'F' ? '' : s.r + ' · ') + s.t; const w = g.measureText(lab).width + 6; g.fillStyle = /^G/.test(s.r) ? GCOL[s.r] : '#3d3a33'; g.fillRect(x - w / 2, y + rr - fs - 1, w, fs + 2); g.fillStyle = '#fff'; g.fillText(lab, x, y + rr - 2) }
         else { g.fillStyle = /^G/.test(s.r) ? '#fff' : (s.t >= 5 ? '#fff' : '#222'); g.fillText(String(s.t), x, y + fs * .36) }
       }
-      if (S.obj && S.obj.id === c.id && S.obj.i === s.i) { g.strokeStyle = '#ff7a00'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, rr + 4, 0, TAU); g.stroke() }
+      if (S.obj && objHas(c.id, s.i)) { g.strokeStyle = '#ff7a00'; g.lineWidth = S.obj.id === c.id && S.obj.i === s.i ? 3.5 : 2.5; g.beginPath(); g.arc(x, y, rr + 4, 0, TAU); g.stroke() }
     }
     if (c.custom && !c.draw && !c.autoFix) { const b0 = bboxOf([c]); const [a1, b1] = T(b0.x0, b0.z1); g.save(); g.fillStyle = '#ff7a00'; g.font = '700 10px "Be Vietnam Pro",sans-serif'; g.textAlign = 'left'; g.fillText('đã sửa tay', a1, b1 - 4); g.restore() }
     if (c.pat === 'pile' && c.kind !== 'fill') { const [x, y] = T(c.cx, c.cz); g.save(); g.setLineDash([4, 4]); g.strokeStyle = dark ? '#ccc' : '#555'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, radOf(c) * sc + 4, 0, TAU); g.stroke(); g.restore() }
@@ -152,7 +152,7 @@ export function drawMap(g, w, h, v, opt = {}) {
 export function draw() { const d = devicePixelRatio || 1; ctx.setTransform(d, 0, 0, d, 0, 0); drawMap(ctx, cv.width / d, cv.height / d, S.view); if (S.overlay) S.overlay(ctx, cv.width / d, cv.height / d, S.view); if (S.selOverlay && !S.draw) S.selOverlay(ctx, cv.width / d, cv.height / d, S.view); $('#empty').hidden = !!S.L }
 export function fit() { if (!S.L) return; const b = bboxOf(S.L.clumps); const r = cv.getBoundingClientRect(); S.view.x = (b.x0 + b.x1) / 2; S.view.z = (b.z0 + b.z1) / 2; S.view.sc = Math.min(r.width / (b.x1 - b.x0 + 30), r.height / (b.z1 - b.z0 + 40)); draw() }
 export function renderLegend() {
-  const L = [['<span class="chip" style="background:#e5383b;outline:1.5px solid #111"></span>', 'Goal G1'], ['<span class="chip" style="background:#f48c06;outline:1.5px solid #111"></span>', 'G2'], ['<span class="chip" style="background:#2a9d47;outline:1.5px solid #111"></span>', 'G3'], ['<span class="chip" style="background:#1f6feb;outline:1.5px solid #111"></span>', 'G4'],
+  const L = [['<span class="chip" style="background:#e5383b;outline:1.5px solid #111"></span>', 'Goal G1'], ['<span class="chip" style="background:#f48c06;outline:1.5px solid #111"></span>', 'G2'], ['<span class="chip" style="background:#2a9d47;outline:1.5px solid #111"></span>', 'G3'], ['<span class="chip" style="background:#1f6feb;outline:1.5px solid #111"></span>', 'G4'], ['<span class="chip" style="background:#8e44ad;outline:1.5px solid #111"></span>', 'G5'],
   ['<span class="chip" style="background:' + supCol(1) + ';outline:1px solid #888"></span>', 'Support (đậm dần theo tier)'], ['<span class="chip" style="background:#ece6d8;outline:1px dashed #a59d89"></span>', 'Filler / path (ngoài brief)'],
   ['<b>▲×N</b>', 'Tower N tầng'], ['<b style="color:#d62f2f">✕ L/M/S</b>', 'Bomb'], ['<span class="chip" style="background:#8e44ad;border-radius:2px"></span>', 'Hazard (marker)'],
   ['<span class="chip" style="background:#111"></span>', 'Spawn (xuất ra 0,0,0)'], ['<span class="chip" style="border:3px solid #1f8a3b;background:none"></span>', 'Vòng mở màn'],

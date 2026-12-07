@@ -9,8 +9,11 @@ import { draw, renderLegend } from './draw.js';
 import { drawGrowth } from './growth-chart.js';
 import { renderInsp } from './inspector.js';
 import { renderCountBadge } from './count-badge.js';
+import { syncDrawnToBrief } from './brief-sync.js';
+import { evaluate } from '../eval/evaluate.js';
 
 export function renderRight() {
+  if (S.L && syncDrawnToBrief()) { import('./brief-form.js').then(m => m.renderBrief()); S.ev = evaluate(); }
   const ev = S.ev; renderLegend();
   document.querySelectorAll('#tb [data-l]').forEach(b => b.classList.toggle('on', !!S.lay[b.dataset.l]));
   if (!ev) { $('#sInfo').textContent = '—'; return }

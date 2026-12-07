@@ -41,7 +41,7 @@ export function briefFromRow(H, r) {
   const tag = ['Super Hard', 'Extreme', 'Relief', 'Bonus', 'Hard', 'Normal'].find(t => tagRaw.toLowerCase().includes(t.toLowerCase())) || 'Normal';
   const pats = parsePatterns(g(/pattern/));
   const goals = [];
-  for (let k = 1; k <= 4; k++) {
+  for (let k = 1; k <= 5; k++) {
     const id = g(new RegExp('goal\\s*' + k + '\\b.*item')); const n = num(g(new RegExp('goal\\s*' + k + '\\b.*amount')));
     const sz = num(g(new RegExp('goal\\s*' + k + '\\b.*(size|hole)'), /item|amount/));
     if (id || n) goals.push({ id, n, sheet: sz, pat: pats[goals.length] || '' });

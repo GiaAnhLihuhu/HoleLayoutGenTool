@@ -35,7 +35,8 @@ js/
                       edit-object, clipboard, palette, picker, brief-form, settings, toolbar,
                       help, tooltip, modal, toast, icons, ops (toán tử V, xen tier), layers (các lớp của cụm),
                       draw-mode (chế độ vẽ pattern), count-badge (vượt số lượng),
-                      transform (gộp / phóng cụm), overlap-fix (gỡ đè)
+                      transform (gộp / phóng cụm), overlap-fix (gỡ đè),
+                      ctx-menu (bảng chuột phải), brief-sync (object vẽ lên brief)
   io/                 unity-level (Level JSON cho Unity), export (Layout JSON, PNG), import-json,
                       brief-file (CSV / Excel), download
 catalog.json          Object Catalog rút gọn: [id, theme, pts, fp, h, màu, hex, loại support, lv, ic, ip]

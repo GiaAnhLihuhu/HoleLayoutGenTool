@@ -16,7 +16,7 @@ export function buildMosaic(B, cfg, seed, sf) {
   let tpl = cfg.tpl; if (!TPL[tpl]) tpl = 'auto'; if (tpl === 'auto') { const prev = store.get('tplBy', {})[B.level - 1]; let o = (tag === 'Relief' || tag === 'Bonus') ? COMPAT[fam].concat(['archi']) : COMPAT[fam]; o = o.filter(t => t !== prev); tpl = pick(o.length ? o : COMPAT[fam]) }
   const mainRot = tpl === 'diag' ? 45 : ['city', 'quad', 'frame'].includes(tpl) ? 0 : pick([0, 0, 45]);
   const goals = B.goals.map((g, i) => ({ ...g, role: 'G' + (i + 1) })).filter(g => g.n > 0);
-  const P = B.sup.map((s, i) => ({ role: 'S' + (i + 1), t: s.size, left: s.n })).filter(p => p.left > 0);
+  const P = B.sup.map((s, i) => ({ role: 'S' + (i + 1), t: s.size, left: s.goal ? 0 : s.n })).filter(p => p.left > 0);
   const tot = goals.reduce((a, g) => a + g.n, 0) + P.reduce((a, p) => a + p.left, 0); const F = { left: Math.round(tot * .12) };
   const area = (goals.reduce((a, g) => a + g.n * FP(g.size) ** 2, 0) + P.reduce((a, p) => a + p.left * FP(p.t) ** 2, 0)) * .785 * 1.08 / (DENS[tag] || .35) * sf;
   const asp = pick([1, 1.1, 1.2]); const W = Math.sqrt(area * asp), H = area / W; const O = { cx: 0, cz: 0, w: W, h: H, rc: .12 * Math.min(W, H) };

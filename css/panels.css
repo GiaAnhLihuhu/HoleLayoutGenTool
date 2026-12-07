@@ -31,3 +31,9 @@
 #insp .dit .th{width:24px;height:24px;flex:none}
 #insp .dit .lab{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--ink)}
 #insp .dit input{width:48px;min-height:26px;font-size:12px;padding:2px 4px}
+#briefForm tr.asgoal td{background:color-mix(in srgb,var(--gc) 14%,transparent)}
+#briefForm tr.asgoal td:first-child{box-shadow:inset 3px 0 0 var(--gc)}
+#briefForm .gtag{display:inline-block;margin-left:3px;padding:0 4px;border-radius:4px;background:var(--gc);color:#fff;font-size:10px;line-height:15px}
+#briefForm output.calc{display:block;padding:5px 8px;border-radius:6px;background:var(--bg2,#f3efe6);font-weight:600;min-height:30px;box-sizing:border-box}
+#briefForm output.calc.bad{color:var(--red,#c0392b)}
+#briefForm output.calc i{color:var(--yel,#d4a017);font-style:normal}

@@ -15,4 +15,31 @@ export function customize(c) {
 export function uncustomize(c) { if (!c.custom || !c.orig) return; const keep = { cx: c.cx, cz: c.cz, rot: c.rot, uid: c.uid, lm: c.lm, did: c.did, locked: c.locked }; const o = JSON.parse(c.orig); Object.keys(c).forEach(k => delete c[k]); Object.assign(c, o, keep); c.ver = (c.ver || 0) + 1 }
 export function hitSlot(x, z) { const L = S.L; if (!L) return null; let best = null, bd = 1e9; for (const c of L.clumps) { if (c.kind === 'bomb' || c.kind === 'haz') continue; for (const s of slotsOf(c)) { const d = hyp(s.x - x, s.z - z) - FP(s.t) / 2; if (d < .4 && d < bd) { bd = d; best = { c, i: s.i } } } } return best }
 export const objC = () => S.obj && S.L ? S.L.clumps.find(c => c.id === S.obj.id) : null;
-export function objDelete() { const c = objC(); if (!c) return; pushUndo(); const i = S.obj.i;['pts', 'sr', 'st', 'sl', 'sid'].forEach(k => c[k] && c[k].splice(i, 1)); c.n = c.pts.length; c.ver++; if (!c.n) { S.L.clumps = S.L.clumps.filter(o => o !== c); S.obj = null } else S.obj.i = Math.min(i, c.n - 1); reeval(true) }
+/* Chọn nhiều object (giống Unity): S.objs = Set "id:i", S.obj = object chính {id, i}. Mọi cụm có object được chọn đều đã customize. */
+export const okey = (id, i) => id + ':' + i;
+export function objList() {
+  if (!S.obj || !S.L) return []; if (!S.objs || !S.objs.has(okey(S.obj.id, S.obj.i))) S.objs = new Set([okey(S.obj.id, S.obj.i)]);
+  const by = new Map(S.L.clumps.map(c => [c.id, c])); const out = [];
+  for (const k of S.objs) { const [id, i] = k.split(':').map(Number); const c = by.get(id); if (c && c.custom && i < c.n) out.push({ c, i }); }
+  return out;
+}
+export const objHas = (id, i) => !!S.obj && (S.objs?.has(okey(S.obj.id, S.obj.i)) ? S.objs.has(okey(id, i)) : S.obj.id === id && S.obj.i === i);
+/** Thêm / bỏ / chọn mới một object. mode: 'set' | 'add' | 'rem'. Trả false nếu cụm khoá. */
+export function objPick(c, i, mode) {
+  if (c.locked) return false; if (mode !== 'rem' && !c.custom) { pushUndo(); customize(c); }
+  if (mode === 'set' || !S.obj) { S.objs = new Set(); }
+  else objList();
+  const k = okey(c.id, i);
+  if (mode === 'rem') { S.objs.delete(k); if (!S.objs.size) { S.obj = null; return true; } if (S.obj.id === c.id && S.obj.i === i) { const [a, b] = [...S.objs][0].split(':').map(Number); S.obj = { id: a, i: b }; } return true; }
+  S.objs.add(k); S.obj = { id: c.id, i }; S.focusId = c.id; return true;
+}
+export function objClear() { S.obj = null; S.objs = null; }
+/** Xoá mọi object đang chọn (xoá từ chỉ số lớn xuống để không lệch). */
+export function objDelete() {
+  const ls = objList(); if (!ls.length) return; pushUndo();
+  const by = new Map(); ls.forEach(({ c, i }) => { if (!by.has(c)) by.set(c, []); by.get(c).push(i); });
+  for (const [c, is] of by) { is.sort((a, b) => b - a).forEach(i => ['pts', 'sr', 'st', 'sl', 'sid'].forEach(k => c[k] && c[k].splice(i, 1))); c.n = c.pts.length; c.ver++; if (!c.n) S.L.clumps = S.L.clumps.filter(o => o !== c); }
+  objClear(); reeval(true);
+}
+/** Áp một thay đổi lên mọi object đang chọn. fn(c, i). */
+export function objEach(fn) { const ls = objList(); if (!ls.length) return; pushUndo(); const cs = new Set(); ls.forEach(({ c, i }) => { fn(c, i); cs.add(c); }); cs.forEach(c => c.ver++); reeval(true); }
