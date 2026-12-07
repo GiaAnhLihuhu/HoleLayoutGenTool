@@ -223,3 +223,8 @@ Chạy bộ kiểm tra bất biến (`tests/sync-invariants.js`) qua 25 thao tá
 - Trước: chỉ object theo vai trò đổi theo; object đặt riêng (đổi object từng điểm, object của lớp/vòng mở màn, xen tier, mục vẽ) vẫn giữ ID cũ.
 - Giờ `replaceObjId` đổi mọi chỗ chỉ thẳng tới ID cũ sang ID mới (kèm size), toast báo số object riêng đã đổi. Filler dùng object đó cũng theo luôn. Undo được.
 - Files: `js/ui/picker.js`.
+
+## 2026-12-08 (30) — Combo trong thư viện luôn dựng được
+- Trước: combo cần support đúng tỉ lệ size (vd lõi to + viền nhỏ); brief thiếu size đó (hay layout trống) thì báo "Không dựng được combo này" — 8/15 combo hỏng với brief trống.
+- Giờ `comboSure`: thử với support trong brief; thiếu thì bù các size còn thiếu bằng object gợi ý (`suggestId`: theme của level, không phải container → theme khác cùng size). Lớp bù được gán object cụ thể nên tự vào All objects (SL theo map); đổi ở All objects là thay hết. Toast báo object nào được dùng tạm. Preview thư viện cũng dùng cách này. Thử với layout trống: 15/15 combo dựng được.
+- Files: `js/ui/palette.js`.

@@ -18,12 +18,23 @@ export const PAL = { combo: ['flower5', 'sframe', 'dia2', 'eye', 'boxL', 'bars',
 /** Vai trò support thứ k (bỏ qua dòng đã làm goal); không có thì filler. */
 const supRole = k => { const r = (S.brief?.sup || []).map((o, i) => o.goal ? null : 'S' + (i + 1)).filter(Boolean); return r[k] || r[0] || 'F' };
 export function palPools() { return { P: (S.brief?.sup || []).map((s, i) => ({ role: 'S' + (i + 1), t: s.size, left: s.goal ? 0 : 9999 })).filter(p => p.left), F: { left: 9999 } } }
-export function comboLayers(v, seed) { const { P, F } = palPools(); const rng = mulberry(seed || 7); const pick = a => a[Math.floor(rng() * a.length)]; return UB[v]({ P, F, rng, pick, tp: 2 }, null) }
+export function comboLayers(v, seed, extra) { const { P, F } = palPools(); const rng = mulberry(seed || 7); const pick = a => a[Math.floor(rng() * a.length)]; return UB[v]({ P: extra ? P.concat(extra) : P, F, rng, pick, tp: 2 }, null) }
+/** Object gợi ý cho size t: object theme của level (không phải container) → bất kỳ theme nào cùng size. */
+export function suggestId(t) { const B = S.brief; const th = B?.theme; const ok = o => o.pts === t && o.k === 'none';
+  return (S.cat.find(o => ok(o) && o.theme === th) || S.cat.find(ok) || S.cat.find(o => o.pts === t))?.id || null; }
+/** Dựng combo luôn được: thử với support trong brief; thiếu size nào thì bù bằng object gợi ý (theme level trước), đánh dấu để thêm vào All objects. */
+export function comboSure(v, seed) {
+  const ly = comboLayers(v, seed); if (ly) return { ly, fill: null };
+  const have = new Set(palPools().P.map(p => p.t)); const extra = [];
+  for (let t = 1; t <= 9; t++) if (!have.has(t) && suggestId(t)) extra.push({ role: 'F', t, left: 9999, sug: true });
+  for (let k = 0; k < 6; k++) { const l2 = comboLayers(v, (seed || 7) + k, extra); if (l2) return { ly: l2, fill: true }; }
+  return { ly: null, fill: null };
+}
 export const PREV = new Map();
 export function previewSVG(v) {
   if (PREV.has(v)) return PREV.get(v); let pts = [];
   try {
-    if (PAL.combo.includes(v)) { const ly = comboLayers(v, 3); if (ly) pts = unitLocal(v, ly, 0).pts }
+    if (PAL.combo.includes(v)) { const { ly } = comboSure(v, 3); if (ly) pts = unitLocal(v, ly, 0).pts }
     else if (PAL.pat.includes(v)) { const c = { id: -9, pat: v, n: Math.max(MINN[v] || 6, 16), tier: 1, role: 'S1', cx: 0, cz: 0, rot: 0, ops: [], kp: 1.05 }; pts = slotsOf(c).map(s => [s.x, s.z, FP(s.t) / 2, s.t]) }
   } catch (e) { }
   let svg; if (v.startsWith('bomb')) svg = `<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M16 16L40 40M40 16L16 40" stroke="#d62f2f" stroke-width="5" stroke-linecap="round"/><text x="46" y="18" fill="#d62f2f" font-size="12" font-weight="700">${v.slice(5)}</text></svg>`;
@@ -46,9 +57,12 @@ export function openPalette(btn) {
 }
 export function addItemAt(v, x, z) {
   const L = S.L; if (!L) return; if (PAL.combo.includes(v)) {
-    const ly = comboLayers(v, Date.now() % 1e6); if (!ly) { toast('Không dựng được combo này với brief hiện tại'); return } pushUndo();
+    const { ly, fill } = comboSure(v, Date.now() % 1e6); if (!ly) { toast('Catalog không có object phù hợp để dựng combo này'); return } pushUndo();
     let id = newId(); const rot = ['boxL', 'bars', 'checker', 'fort', 'dia2', 'gift', 'sframe'].includes(v) ? (L.mainRot || 0) : 0; const cl = buildUnitAt(v, ly, x, z, rot, () => id++); const uid = Math.max(0, ...L.clumps.map(c => c.uid | 0)) + 1;
-    cl.forEach(c => { c.uid = uid; c.ax = c.cx; c.az = c.cz; c.did = 0 }); L.clumps.push(...cl); S.sel = new Set(cl.map(c => c.id)); S.focusId = cl[0].id; reeval(true); return
+    cl.forEach(c => { c.uid = uid; c.ax = c.cx; c.az = c.cz; c.did = 0 });
+    // Lớp bù (thiếu support đúng size): gán object gợi ý cụ thể → tự vào All objects (SL theo map), đổi ở đó là đổi hết.
+    if (fill) { const add = new Set(); cl.forEach(c => { if (c.role === 'F' && c.kind !== 'path') { const id = suggestId(c.tier); if (id) { c.objId = id; add.add(id); } } (c.rings || []).forEach(g => { if (g.role === 'F') { const id = suggestId(g.t); if (id) { g.id = id; add.add(id); } } }); });
+      if (add.size) toast(`Brief thiếu support đúng size cho combo này → dùng tạm ${[...add].join(', ')} (theme ${S.brief.theme || '—'}). Đã thêm vào All objects; đổi ở đó để thay hết.`); } L.clumps.push(...cl); S.sel = new Set(cl.map(c => c.id)); S.focusId = cl[0].id; reeval(true); return
   }
   addItem(v, x, z)
 }
