@@ -8,7 +8,7 @@ import { clamp, hyp } from '../core/math.js';
 import { hash, mulberry } from '../core/rng.js';
 import { FP, S } from '../core/state.js';
 import { num } from '../data/brief-parse.js';
-import { avoidOverlap, freeStroke, gridStroke, lineStroke, ringStroke } from '../draw/tools.js';
+import { avoidOverlap, freeStroke, gridStroke, lineStroke, rectStroke, ringStroke } from '../draw/tools.js';
 import { slotsOf } from '../gen/patterns.js';
 import { newId } from './actions.js';
 import { W2S, cv, draw, supCol } from './draw.js';
@@ -17,11 +17,12 @@ import { renderInsp } from './inspector.js';
 import { objPicker } from './picker.js';
 import { toast } from './toast.js';
 
-export const DTOOLS = { line: ['Đường', '1'], ring: ['Vòng', '2'], grid: ['Lưới', '3'], brush: ['Bút rải', '4'], erase: ['Tẩy', 'X'] };
+export const DTOOLS = { line: ['Đường', '1'], ring: ['Vòng', '2'], rect: ['Vuông', '5'], grid: ['Lưới', '3'], brush: ['Bút rải', '4'], erase: ['Tẩy', 'X'] };
 const HINT = {
   line: 'Bấm từng điểm · bấm lại điểm đầu để khép kín · Enter hoặc bấm đúp để xong · Backspace bỏ điểm cuối · kéo một điểm để chỉnh.',
   ring: 'Bấm giữ ở tâm rồi kéo ra bán kính. Tâm tự hút vào spawn / tâm cụm gần đó. Kéo chấm tâm hoặc chấm bán kính để chỉnh.',
   grid: 'Kéo một khung chữ nhật. Kéo chấm góc để chỉnh.',
+  rect: 'Kéo chéo một khung: object rải đều trên 4 cạnh, luôn có object ở 4 góc. Giữ Shift (hoặc bật Giữ vuông) để ra hình vuông. Kéo chấm góc để chỉnh.',
   brush: 'Giữ chuột và vẽ tự do: object nối nhau dọc theo nét bút (như Đường nhưng vẽ tay). Thả chuột là xong một nét.',
   erase: 'Giữ chuột và quét qua các object để xoá.',
 };
@@ -62,6 +63,7 @@ function strokePts(D) {
   const p = D.p, pitch = pitchOf(D), ctrl = D.ctrl.concat(D.ghost ? [D.ghost] : []);
   if (D.tool === 'line') return lineStroke(ctrl, { closed: p.closed, curved: p.curved, pitch, rows: p.rows | 0 || 1 });
   if (D.tool === 'ring' && ctrl.length >= 2) return ringStroke(ctrl[0], hyp(ctrl[1][0] - ctrl[0][0], ctrl[1][1] - ctrl[0][1]), { sides: p.sides | 0, arc: +p.arc || 360, rings: p.rings | 0 || 1, pitch, rot: +p.rot || 0 });
+  if (D.tool === 'rect' && ctrl.length >= 2) return rectStroke(ctrl[0], ctrl[1], { rows: p.rows | 0 || 1, pitch });
   if (D.tool === 'grid' && ctrl.length >= 2) return gridStroke(ctrl[0], ctrl[1], { kind: p.kind, pitch, rot: +p.rot || 0 });
   if (D.tool === 'brush') return freeStroke(D.ctrl, { rows: p.rows | 0 || 1, pitch, jitter: (+p.jitter || 0) / 100, seed: p.seed | 0 });
   return [];
@@ -148,14 +150,16 @@ const handlers = {
     }
     const [sx, sz] = snapPt(x, z, e, D.ctrl);
     if (D.tool === 'line') { D.ctrl.push([sx, sz]); D.ghost = null; }
-    else if (D.tool === 'ring' || D.tool === 'grid') { D.ctrl = [[sx, sz], [sx, sz]]; drag = { handle: 1, fresh: true }; }
+    else if (D.tool === 'ring' || D.tool === 'grid' || D.tool === 'rect') { D.ctrl = [[sx, sz], [sx, sz]]; drag = { handle: 1, fresh: true }; }
     draw(); return true;
   },
   move(e, x, z) {
     const D = S.draw; D.mouse = [x, z];
     if (drag?.erase) { erase(x, z); return true; }
     if (drag?.brush) { const l = D.ctrl[D.ctrl.length - 1]; if (hyp(l[0] - x, l[1] - z) > .25) D.ctrl.push([x, z]); draw(); return true; }
-    if (drag && drag.handle != null) { const sn = snapPt(x, z, e, D.ctrl.filter((_, i) => i !== drag.handle)); D.ctrl[drag.handle] = [sn[0], sn[1]]; D.snapLab = sn[2]; draw(); return true; }
+    if (drag && drag.handle != null) { const sn = snapPt(x, z, e, D.ctrl.filter((_, i) => i !== drag.handle)); D.ctrl[drag.handle] = [sn[0], sn[1]]; D.snapLab = sn[2];
+      if (D.tool === 'rect' && (e.shiftKey || D.p.square) && D.ctrl.length >= 2) { const o = D.ctrl[1 - drag.handle], q = D.ctrl[drag.handle]; const s = Math.max(Math.abs(q[0] - o[0]), Math.abs(q[1] - o[1])); D.ctrl[drag.handle] = [o[0] + Math.sign(q[0] - o[0] || 1) * s, o[1] + Math.sign(q[1] - o[1] || 1) * s]; }
+      draw(); return true; }
     if (D.tool === 'line' && D.ctrl.length && !D.p.closed) { const sn = snapPt(x, z, e, D.ctrl); D.ghost = [sn[0], sn[1]]; D.snapLab = sn[2]; }
     draw(); return true;
   },
@@ -212,7 +216,7 @@ function overlay(g, w, h, v) {
     g.save(); g.strokeStyle = '#3a5bd9'; g.lineWidth = 1.2; g.setLineDash([4, 4]); g.beginPath();
     if (D.tool === 'line' || D.tool === 'brush') { ctrl.forEach((q, i) => { const [x, y] = T(...q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (D.p.closed && D.tool === 'line') g.closePath(); }
     else if (D.tool === 'ring' && ctrl.length >= 2) { const [x0, y0] = T(...ctrl[0]); const [x1, y1] = T(...ctrl[1]); g.moveTo(x0, y0); g.lineTo(x1, y1); }
-    else if (D.tool === 'grid' && ctrl.length >= 2) { const [x0, y0] = T(...ctrl[0]); const [x1, y1] = T(...ctrl[1]); g.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); }
+    else if ((D.tool === 'grid' || D.tool === 'rect') && ctrl.length >= 2) { const [x0, y0] = T(...ctrl[0]); const [x1, y1] = T(...ctrl[1]); g.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); }
     g.stroke(); g.setLineDash([]);
     if (D.tool !== 'brush') D.ctrl.forEach(q => { const [x, y] = T(...q); g.fillStyle = '#fff'; g.strokeStyle = '#3a5bd9'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke(); });
     if (D.snapLab) { const q = drag && drag.handle != null ? D.ctrl[drag.handle] : D.ghost; if (q) { const [x, y] = T(...q); g.fillStyle = '#3a5bd9'; g.font = '600 11px "Be Vietnam Pro",sans-serif'; g.fillText('↳ ' + D.snapLab, x + 8, y - 8); } }
@@ -235,6 +239,8 @@ export function renderDrawPanel() {
       ${field('arc', 'Cung (°)', inp('arc', p.arc, 'type="number" min="30" max="360" step="15"'), '360 = vòng kín; nhỏ hơn = cung hở.')}
       ${field('rings', 'Số vòng', inp('rings', p.rings, 'type="number" min="1" max="6"'), 'Số vòng đồng tâm, đi ra ngoài.')}
       ${field('rot', 'Xoay (°)', inp('rot', p.rot, 'type="number" step="15"'), 'Xoay điểm bắt đầu / đa giác.')}`,
+    rect: `${field('rows', 'Số hàng viền', inp('rows', p.rows, 'type="number" min="1" max="4"'), 'Số khung lồng vào trong, cách nhau một bước.')}
+      ${field('square', 'Giữ vuông', `<select data-dp="square"><option value="">Không</option><option value="1" ${p.square ? 'selected' : ''}>Có</option></select>`, 'Luôn ra hình vuông (hoặc giữ Shift khi kéo).')}`,
     grid: `${field('kind', 'Kiểu', `<select data-dp="kind">${[['square', 'Vuông'], ['hex', 'So le'], ['checker', 'Bàn cờ (2 mục)'], ['border', 'Chỉ viền']].map(([k, l]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`, 'Bàn cờ: ô xen kẽ dùng mục 1 và mục 2 của brush.')}
       ${field('rot', 'Xoay (°)', inp('rot', p.rot, 'type="number" step="15"'), 'Xoay cả lưới.')}`,
     brush: `${field('rows', 'Số hàng', inp('rows', p.rows || 1, 'type="number" min="1" max="6"'), 'Số hàng object chạy song song theo nét bút. 1 = một đường object nối nhau.')}
@@ -260,7 +266,7 @@ export function renderDrawPanel() {
     <div class="row" style="margin-top:10px">${D.tool !== 'erase' && D.tool !== 'brush' ? '<button class="pri" id="dOk" data-tip="Tạo cụm từ nét đang vẽ (Enter).">Xong nét (Enter)</button>' : ''}<button id="dEnd" data-tip="Thoát chế độ vẽ (Esc khi không có nét dở).">Thoát vẽ</button></div>`;
   import('./picker.js').then(m => m.fillThumbs(el));
   el.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => { D.tool = b.dataset.dt; D.ctrl = []; D.ghost = null; renderDrawPanel(); draw(); });
-  el.querySelectorAll('[data-dp]').forEach(i => i.onchange = () => { const k = i.dataset.dp; let v = i.value; if (['closed', 'curved', 'avoid'].includes(k)) v = !!v; else if (!['kind', 'mode', 'seq'].includes(k)) v = num(v); D.p[k] = v; if (k === 'mode') renderDrawPanel(); draw(); });
+  el.querySelectorAll('[data-dp]').forEach(i => i.onchange = () => { const k = i.dataset.dp; let v = i.value; if (['closed', 'curved', 'avoid', 'square'].includes(k)) v = !!v; else if (!['kind', 'mode', 'seq'].includes(k)) v = num(v); D.p[k] = v; if (k === 'mode') renderDrawPanel(); draw(); });
   el.querySelectorAll('[data-iw]').forEach(i => i.onchange = () => { D.items[+i.dataset.iw].w = Math.max(0, num(i.value)); draw(); });
   el.querySelectorAll('[data-ix]').forEach(b => b.onclick = () => { D.items.splice(+b.dataset.ix, 1); renderDrawPanel(); draw(); });
   const ar = $('#dAddR'); if (ar) ar.onchange = () => { if (!ar.value) return; D.items.push({ key: ar.value.split(' · ')[0], w: 1 }); renderDrawPanel(); draw(); };

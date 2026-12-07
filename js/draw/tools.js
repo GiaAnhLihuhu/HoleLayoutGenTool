@@ -117,3 +117,17 @@ export function freeStroke(path, { rows = 1, pitch = 1, jitter = 0, seed = 1 } =
     out.forEach(q => { q.x += (rng() - .5) * pitch * jitter * .6; q.z += (rng() - .5) * pitch * jitter * .6; }); }
   return out;
 }
+
+/** Khung chữ nhật / vuông từ 2 góc đối nhau: object rải đều trên 4 cạnh, luôn có object ở 4 góc, mỗi cạnh chia đều theo bước.
+ *  rows > 1: thêm các khung lồng vào trong, cách nhau một bước. */
+export function rectStroke(p0, p1, { rows = 1, pitch = 1 } = {}) {
+  const out = []; let k = 0;
+  for (let j = 0; j < rows; j++) {
+    const ins = j * pitch; const x0 = Math.min(p0[0], p1[0]) + ins, x1 = Math.max(p0[0], p1[0]) - ins, z0 = Math.min(p0[1], p1[1]) + ins, z1 = Math.max(p0[1], p1[1]) - ins;
+    if (x1 - x0 < pitch * .5 || z1 - z0 < pitch * .5) { if (x1 >= x0 && z1 >= z0) out.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, k: k++ }); break; }
+    const C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+    for (let s = 0; s < 4; s++) { const a = C[s], b = C[(s + 1) % 4]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); const n = Math.max(1, Math.round(L / pitch));
+      for (let i = 0; i < n; i++) out.push({ x: a[0] + (b[0] - a[0]) * i / n, z: a[1] + (b[1] - a[1]) * i / n, k: k++ }); }
+  }
+  return out;
+}

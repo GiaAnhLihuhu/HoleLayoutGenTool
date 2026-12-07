@@ -13,10 +13,21 @@ import { newId } from './actions.js';
 import { cv, supCol } from './draw.js';
 import { closePicker } from './picker.js';
 import { toast } from './toast.js';
+import { findOverlaps, objectsOf } from '../sim/overlap.js';
 
 export const PAL = { combo: ['flower5', 'sframe', 'dia2', 'eye', 'boxL', 'bars', 'fort', 'firework', 'tguard', 'guard', 'gift', 'mask', 'cage', 'fence', 'stitch'], pat: ['ring', 'dring', 'conc', 'grid', 'rows', 'diag', 'tri', 'arc', 'frame', 'spiral', 'flower', 'sunburst', 'pile', 'bubble', 'diamond', 'cross', 'hex', 'striped', 'star', 'heart'], other: ['tower', 'bomb-L', 'bomb-M', 'bomb-S', 'haz'] };
 /** Vai trò support thứ k (bỏ qua dòng đã làm goal); không có thì filler. */
 const supRole = k => { const r = (S.brief?.sup || []).map((o, i) => o.goal ? null : 'S' + (i + 1)).filter(Boolean); return r[k] || r[0] || 'F' };
+/** Số object cho từng pattern đơn để hình ra đẹp nhất (đủ cạnh / đủ vòng, không hở không dính): đã soát bằng mắt ở size 2–3. */
+export const BESTN = { ring: 12, dring: 20, conc: 19, grid: 16, rows: 12, diag: 16, tri: 15, arc: 9, frame: 16, spiral: 16, flower: 20, sunburst: 24, pile: 19, bubble: 18, diamond: 16, cross: 13, hex: 19, striped: 15, star: 25, heart: 16 };
+const roleT = r => { const B = S.brief; if (!B || !r) return 0; const o = r[0] === 'G' ? B.goals[+r.slice(1) - 1] : r[0] === 'S' ? B.sup[+r.slice(1) - 1] : null; return o?.size || 0; };
+/** Dời cụm mới (giữ hình) tới chỗ trống gần điểm thả nhất để không dính vào cụm có sẵn: thử các vòng quanh điểm thả, bước 1 m, tới 24 m. */
+export function placeFree(cl) {
+  const others = objectsOf({ clumps: S.L.clumps });
+  const hit = (dx, dz) => { const mine = objectsOf({ clumps: cl.map(c => ({ ...c, cx: c.cx + dx, cz: c.cz + dz, _k: null })) }); return findOverlaps(others.concat(mine)).some(([a, b]) => (a < others.length) !== (b < others.length)); };
+  for (let r = 0; r <= 24; r += 1) { const k = r ? Math.max(6, Math.round(r * 2 * Math.PI / 1.5)) : 1;
+    for (let j = 0; j < k; j++) { const a = j / k * Math.PI * 2, dx = r * Math.cos(a), dz = r * Math.sin(a); if (!hit(dx, dz)) { if (r) { cl.forEach(c => { c.cx = +(c.cx + dx).toFixed(2); c.cz = +(c.cz + dz).toFixed(2); }); toast(`Đã dời ${r} m để không dính cụm bên cạnh`); } return; } } }
+}
 export function palPools() { return { P: (S.brief?.sup || []).map((s, i) => ({ role: 'S' + (i + 1), t: s.size, left: s.goal ? 0 : 9999 })).filter(p => p.left), F: { left: 9999 } } }
 export function comboLayers(v, seed, extra) { const { P, F } = palPools(); const rng = mulberry(seed || 7); const pick = a => a[Math.floor(rng() * a.length)]; return UB[v]({ P: extra ? P.concat(extra) : P, F, rng, pick, tp: 2 }, null) }
 /** Object gợi ý cho size t: object theme của level (không phải container) → bất kỳ theme nào cùng size. */
@@ -35,7 +46,7 @@ export function previewSVG(v) {
   if (PREV.has(v)) return PREV.get(v); let pts = [];
   try {
     if (PAL.combo.includes(v)) { const { ly } = comboSure(v, 3); if (ly) pts = unitLocal(v, ly, 0).pts }
-    else if (PAL.pat.includes(v)) { const c = { id: -9, pat: v, n: Math.max(MINN[v] || 6, 16), tier: 1, role: 'S1', cx: 0, cz: 0, rot: 0, ops: [], kp: 1.05 }; pts = slotsOf(c).map(s => [s.x, s.z, FP(s.t) / 2, s.t]) }
+    else if (PAL.pat.includes(v)) { const c = { id: -9, pat: v, n: BESTN[v] || Math.max(MINN[v] || 6, 16), tier: 2, role: 'S1', cx: 0, cz: 0, rot: 0, ops: [], kp: 1.05 }; pts = slotsOf(c).map(s => [s.x, s.z, FP(s.t) / 2, s.t]) }
   } catch (e) { }
   let svg; if (v.startsWith('bomb')) svg = `<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M16 16L40 40M40 16L16 40" stroke="#d62f2f" stroke-width="5" stroke-linecap="round"/><text x="46" y="18" fill="#d62f2f" font-size="12" font-weight="700">${v.slice(5)}</text></svg>`;
   else if (v === 'haz') svg = `<svg viewBox="0 0 56 56" aria-hidden="true"><polygon points="28,8 45,18 45,38 28,48 11,38 11,18" fill="#8e44ad"/></svg>`;
@@ -59,7 +70,7 @@ export function addItemAt(v, x, z) {
   const L = S.L; if (!L) return; if (PAL.combo.includes(v)) {
     const { ly, fill } = comboSure(v, Date.now() % 1e6); if (!ly) { toast('Catalog không có object phù hợp để dựng combo này'); return } pushUndo();
     let id = newId(); const rot = ['boxL', 'bars', 'checker', 'fort', 'dia2', 'gift', 'sframe'].includes(v) ? (L.mainRot || 0) : 0; const cl = buildUnitAt(v, ly, x, z, rot, () => id++); const uid = Math.max(0, ...L.clumps.map(c => c.uid | 0)) + 1;
-    cl.forEach(c => { c.uid = uid; c.ax = c.cx; c.az = c.cz; c.did = 0 });
+    cl.forEach(c => { c.uid = uid; c.did = 0 }); placeFree(cl); cl.forEach(c => { c.ax = c.cx; c.az = c.cz });
     // Lớp bù (thiếu support đúng size): gán object gợi ý cụ thể → tự vào All objects (SL theo map), đổi ở đó là đổi hết.
     if (fill) { const add = new Set(); cl.forEach(c => { if (c.role === 'F' && c.kind !== 'path') { const id = suggestId(c.tier); if (id) { c.objId = id; add.add(id); } } (c.rings || []).forEach(g => { if (g.role === 'F') { const id = suggestId(g.t); if (id) { g.id = id; add.add(id); } } }); });
       if (add.size) toast(`Brief thiếu support đúng size cho combo này → dùng tạm ${[...add].join(', ')} (theme ${S.brief.theme || '—'}). Đã thêm vào All objects; đổi ở đó để thay hết.`); } L.clumps.push(...cl); S.sel = new Set(cl.map(c => c.id)); S.focusId = cl[0].id; reeval(true); return
@@ -71,6 +82,7 @@ export function addItem(v, x, z) {
   let c; if (v.startsWith('bomb')) { const sz = v.slice(5); c = { ...base, kind: 'bomb', pat: 'bomb', n: 1, tier: 1, role: 'B', size: sz, bk: 'B1', name: 'Bomb ' + sz + ' · B1' } }
   else if (v === 'tower') c = { ...base, kind: 'unit', pat: 'tower', n: 3, tier: 2, role: supRole(1), name: 'Tower ×3' };
   else if (v === 'haz') c = { ...base, kind: 'haz', pat: 'haz', n: 1, tier: 1, role: 'H', name: 'Hazard' };
-  else c = { ...base, kind: 'unit', pat: v, n: Math.max(MINN[v] || 6, 12), tier: 1, role: supRole(0), name: PN[v] };
+  else { const role = supRole(0); const t = roleT(role) || 2; c = { ...base, kind: 'unit', pat: v, n: BESTN[v] || Math.max(MINN[v] || 6, 12), tier: t, role, name: PN[v] }; }
+  if (c.kind === 'unit') placeFree([c]);
   c.ax = c.cx; c.az = c.cz; L.clumps.push(c); S.sel = new Set([c.id]); reeval(true)
 }

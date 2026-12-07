@@ -270,3 +270,10 @@ Nguyên nhân và cách sửa:
 - Lỗi: cụm lưới caro đã có sẵn điểm xen (ô 'alt'). Cách tô 2 màu tính trên mọi điểm nên các điểm còn trống rơi hết vào cùng một màu → chọn object xen (kể cả từ catalog) không có tác dụng.
 - Sửa: chỉ tô trên các điểm được phép xen (chưa có object / vai trò riêng, không phải ô 'alt'), bước lân cận lấy theo khoảng cách thật giữa chúng (lưới chéo cũng xen được). Đo trên layout mẫu: cụm caro 0 → 6/14 điểm được xen.
 - Files: `js/gen/patterns.js`.
+
+## 2026-12-08 (38) — Bỏ goal ≠ xoá object; pattern thư viện đẹp + không dính; bút Vuông
+- **× ở Goal** giờ chỉ bỏ vai trò goal: object ở lại All objects, trên map các object đó chuyển G → S của dòng đó (không mất, không đổi object). **× ở All objects** mới xoá hẳn (cả goal nếu có), các object đó trên map thành filler.
+- **Pattern đơn từ thư viện**: trước luôn dựng 12 object size 1 bất kể object thật → object to hơn bước rải nên dính, hình vỡ. Giờ size theo object của vai trò, số lượng theo bảng `BESTN` (đã soát hình: vòng 12, lưới 16, lục giác 19, tam giác 15, sao 25, tim 16, chữ thập 13…). Preview thư viện dùng cùng thông số.
+- Cụm mới thả từ thư viện (pattern và combo) tự dời tới chỗ trống gần nhất (tối đa 24 m) nếu chạm cụm có sẵn, giữ nguyên hình; toast báo đã dời bao xa (`placeFree`).
+- **Chế độ vẽ: công cụ Vuông** (phím 5): kéo chéo ra khung chữ nhật, object rải đều 4 cạnh, luôn có object ở 4 góc; "Số hàng viền" để lồng nhiều khung; "Giữ vuông" hoặc giữ Shift khi kéo để ra hình vuông. Kéo góc để chỉnh như Lưới.
+- Files: `js/ui/brief-form.js`, `js/ui/palette.js`, `js/ui/draw-mode.js`, `js/draw/tools.js` (rectStroke).
