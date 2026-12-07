@@ -87,7 +87,7 @@ export const PAT={
     let s=Math.sqrt(n*p*p/1.6),pts=[];for(let it=0;it<14;it++){pts=[];const k=Math.ceil(s/p)+1;for(let i=-k;i<=k;i++)for(let j=-k;j<=k;j++){const x=i*p,z=j*p;if(inside(x/s,z/s))pts.push({x,z})}if(pts.length>=n&&pts.length<n*1.12)break;s*=pts.length<n?1.06:.97}
     const cx=pts.reduce((a,q)=>a+q.x,0)/pts.length,cz=pts.reduce((a,q)=>a+q.z,0)/pts.length;return pts.sort((a,b)=>hyp(a.x-cx,a.z-cz)-hyp(b.x-cx,b.z-cz)).slice(0,n).map(q=>({x:q.x-cx,z:q.z-cz}))},
   open(n,p,c){let out=[];const rings=c.rings||[];const sh=c.shape||'ring';
-    if(sh==='swirl'){const r0=rings[0]?.r||2;let th=0;rings.forEach(rg=>{const pp=FP(rg.t)*1.05;const b=(pp*1.15)/TAU;for(let i=0;i<rg.n;i++){const r=r0+b*th;out.push({x:r*Math.cos(th),z:r*Math.sin(th),t:rg.t,r:rg.role});th+=pp/r}});return out}
+    if(sh==='swirl'){const r0=rings[0]?.r||2;let th=0;rings.forEach(rg=>{const pp=FP(rg.t)*1.05;const b=(pp*1.15)/TAU;for(let i=0;i<rg.n;i++){const r=r0+b*th;out.push({x:r*Math.cos(th),z:r*Math.sin(th),t:rg.t,r:rg.role,oid:rg.id||null});th+=pp/r}});return out}
     rings.forEach((rg,k)=>{let pts;const r=rg.r;
       if(sh==='square')pts=sampleP([[-r,-r],[r,-r],[r,r],[-r,r]],rg.n,true);
       else if(sh==='diamond')pts=sampleP([[r*1.3,0],[0,r*1.3],[-r*1.3,0],[0,-r*1.3]],rg.n,true);
@@ -96,7 +96,7 @@ export const PAT={
       else if(sh==='flower')pts=sampleP(Array.from({length:96},(_,i)=>{const a=TAU*i/96,q=r*(1+.13*Math.cos(6*a));return[q*Math.cos(a),q*Math.sin(a)]}),rg.n,true);
       else if(sh==='sunburst'&&k>0){const m=12;pts=[];for(let i=0;i<rg.n;i++){const a=TAU*(i%m)/m+PI/12,j=Math.floor(i/m);const q=r+j*FP(rg.t)*1.05;pts.push({x:q*Math.cos(a),z:q*Math.sin(a)})}}
       else pts=circ(r,rg.n,k*.4);
-      out=out.concat(pts.map(q=>({x:q.x,z:q.z,t:rg.t,r:rg.role})))});return out},
+      out=out.concat(pts.map(q=>({x:q.x,z:q.z,t:rg.t,r:rg.role,oid:rg.id||null})))});return out},
 };
 export function wrapRings(main,ctier,w){
   const pw=FP(w.t)*1.05;const out=[];
@@ -122,7 +122,7 @@ export function chooseWrap(c,t,shape,avail,want){
   if(!best&&avail>=.6*caps[0]&&want>0)best=Math.min(avail,caps[0]);
   return best;
 }
-export const shapeKey=c=>[c.ver||0,c.pat,c.n,c.tier,c.kp,c.role,c.r,c.m,c.hx,c.hz,c.k,c.a0,c.kp2,c.cols,c.mode,c.altN,(c.ops||[]).join(),JSON.stringify(c.wrap||0),JSON.stringify(c.alt||0),c.rings?JSON.stringify(c.rings):'',c.shape||'',c.pts?c.pts.length+':'+(c.pts[0]||[]).join():'',c.interId||'',interSrc(c)||'',S.fpKey].join('|');
+export const shapeKey=c=>[c.ver||0,c.pat,c.n,c.tier,c.kp,c.role,c.r,c.m,c.hx,c.hz,c.k,c.a0,c.kp2,c.cols,c.mode,c.altN,(c.ops||[]).join(),JSON.stringify(c.wrap||0),JSON.stringify(c.alt||0),c.rings?JSON.stringify(c.rings):'',c.shape||'',c.pts?c.pts.length+':'+(c.pts[0]||[]).join():'',c.interId||'',interSrc(c)||'',c.objId||'',S.fpKey].join('|');
 export const keyOf=c=>shapeKey(c)+'|'+c.rot+'|'+c.cx+'|'+c.cz;
 /** Xen tier (V5): slot lẻ dùng object NHỎ HƠN một size, không thu nhỏ chính object của cụm.
  *  Nguồn object: c.interId (người dùng đã chọn từ catalog) → support trong brief đúng size nhỏ hơn (trả về vai trò 'S{k}').
@@ -139,7 +139,7 @@ export function slotsOf(c){
   let pts=(PAT[c.pat]||PAT.ring)(Math.max(0,c.n|0),p,c,rng);
   if(c.wrap&&c.wrap.n>0)pts=pts.concat(wrapPts(pts,c));
   const cr=Math.cos(rad(c.rot||0)),sr=Math.sin(rad(c.rot||0));let rr=0;const isrc=interSrc(c);
-  const out=pts.map((q,i)=>{let t=q.t||(q.a?(c.alt?.t||c.tier):c.tier);let r=q.r||(q.a?(c.alt?.role||'F'):c.role);let oid=q.oid||null;
+  const out=pts.map((q,i)=>{let t=q.t||(q.a?(c.alt?.t||c.tier):c.tier);let r=q.r||(q.a?(c.alt?.role||'F'):c.role);let oid=q.oid||(q.a?null:c.objId)||null;
     if(isrc&&!q.t&&!q.a&&!q.oid&&i%2){t=c.tier-1;if(isrc.startsWith('id:'))oid=isrc.slice(3);else r=isrc}
     rr=Math.max(rr,hyp(q.x,q.z)+FP(t)/2);
     return{x:c.cx+q.x*cr-q.z*sr,z:c.cz+q.x*sr+q.z*cr,t,r,l:q.l||0,oid,i}});

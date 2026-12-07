@@ -32,12 +32,13 @@ js/
   app/                generate (nút Gen, reeval), history (undo / redo)
   ui/                 draw, canvas-input, menu, inspector, right-panel, growth-chart, actions,
                       edit-object, clipboard, palette, picker, brief-form, settings, toolbar,
-                      help, tooltip, modal, toast, icons, ops (toán tử V, xen tier)
+                      help, tooltip, modal, toast, icons, ops (toán tử V, xen tier), layers (các lớp của cụm)
   io/                 unity-level (Level JSON cho Unity), export (Layout JSON, PNG), import-json,
                       brief-file (CSV / Excel), download
 catalog.json          Object Catalog rút gọn: [id, theme, pts, fp, h, màu, hex, loại support, lv, ic, ip]
 img/c00–c12.json      thumbnail object theo khối (picker tự tải khi cần)
-support.json          vật chứa / bề mặt từ Object Catalog (hollow, shallow, flatTop…), chuẩn bị cho chứa / xếp tầng
+support.json          phân loại đỡ / chứa (đã đối chiếu collider Unity), giống artifact Object Catalog
+data/shape-unity.json đo collider trong Unity: hollow / divided / shallow / flatTop / curved / leaky, sàn, thành, kích thước lòng
 tests/                run.mjs + brief mẫu L101
 docs/                 tài liệu thiết kế, changelog.md (ghi mọi thay đổi)
 ```

@@ -10,3 +10,18 @@
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12.5px}
 #mixFig{height:auto}
 #mixFig svg{position:static;display:block;width:100%}
+#insp h3.sec{font-size:12.5px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+#insp h3.sec:first-child{margin-top:0}
+#insp .ly{border:1px solid var(--ln);border-radius:9px;padding:6px 7px;margin-bottom:6px;background:var(--pn);cursor:pointer}
+#insp .ly.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}
+#insp .lyh{display:flex;align-items:center;gap:6px}
+#insp .lyh select{flex:1 1 auto;min-height:28px;font-size:12px;padding:2px 4px;width:auto}
+#insp .lyh .sp{flex:0 0 2px}
+#insp .ib{min-height:26px;width:26px;padding:0;font-size:13px;display:inline-grid;place-items:center}
+#insp .lyb{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr 48px 52px;gap:5px;margin-top:6px;align-items:end}
+#insp .lyb label{font-size:11px}
+#insp .lyb select,#insp .lyb input{min-height:28px;font-size:12px;padding:2px 4px}
+#insp .lyo{display:flex;align-items:center;gap:5px;min-height:28px;padding:2px 5px;font-size:11px;text-align:left}
+#insp .lyo span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#insp .lyo .th{width:24px;height:24px;flex:none}
+#insp .lyh b{white-space:nowrap;font-size:12px}
