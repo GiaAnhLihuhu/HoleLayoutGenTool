@@ -187,3 +187,13 @@ Chạy bộ kiểm tra bất biến (`tests/sync-invariants.js`) qua 25 thao tá
 - Chế độ vẽ: thêm thông số chung **Số tầng** (1–6) cho mọi công cụ vẽ; mỗi điểm của nét được xếp chồng N object (sl = 0…N-1), map hiện badge ×N. Lưu trong tham số nét nên Vẽ lại / scale giữ số tầng.
 - Sửa object lẻ (bấm đúp): ô **Số tầng** — tăng thì chép object lên trên tại cùng điểm, giảm thì bỏ tầng trên cùng. Chọn nhiều object: ô Số tầng đặt cùng số tầng cho mọi điểm đang chọn. Undo được; cột Map / Unity đếm đủ các tầng.
 - Files: `js/ui/draw-mode.js`, `js/ui/edit-object.js` (stackIdx, setStack), `js/ui/inspector.js`.
+
+## 2026-12-07 (23) — Badge ×N luôn nằm trên cùng
+- Badge số tầng ×N được vẽ sau khi vẽ hết các cụm (trước bomb), nên không còn bị object của cụm khác đè lên; thêm viền trắng cho dễ thấy. Vẫn mờ theo bộ lọc con mắt.
+- Files: `js/ui/draw.js`.
+
+## 2026-12-07 (24) — Gỡ đè giữ nguyên hình dạng cụm
+- Cách cũ đẩy từng object một ra khỏi chỗ đè → cụm méo, tầng xếp chồng bị tách. Cách mới (`js/ui/overlap-fix.js`):
+  1. Đè bên trong một unit: giãn đều cả unit quanh tâm (hệ số nhỏ nhất đủ hết đè, tối đa ×1.6); vòng mở màn thì nới bán kính từng vòng, tâm giữ ở spawn.
+  2. Đè giữa các unit: dời nguyên khối từng unit; unit khoá và vòng mở màn đứng yên.
+- Đo trên 3 seed: hình cụm méo < 1% (trước đây vỡ hình), số cặp đè 320→84, 212→86, 130→29. Phần còn lại là chỗ map quá chật (cụm kẹt giữa các cụm đứng yên) — toast báo số còn lại.

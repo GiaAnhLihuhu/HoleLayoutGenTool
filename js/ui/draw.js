@@ -90,6 +90,7 @@ export function drawMap(g, w, h, v, opt = {}) {
     } g.restore()
   }
   /* clumps */
+  const badges = []; /* badge ×N xếp tầng: vẽ sau cùng để không bị object cụm khác đè */
   const bad = new Set();/* checks không còn hiển thị: không gạch chéo cụm vi phạm */const hp = hatch(g);
   for (const c of L.clumps) {
     if (c.kind === 'bomb' || c.kind === 'haz') continue; const ss = slotsOf(c);
@@ -121,7 +122,7 @@ export function drawMap(g, w, h, v, opt = {}) {
         if (shown) { const lab = (s.r === 'F' ? '' : s.r + ' · ') + s.t; const w = g.measureText(lab).width + 6; g.fillStyle = /^G/.test(s.r) ? GCOL[s.r] : '#3d3a33'; g.fillRect(x - w / 2, y + rr - fs - 1, w, fs + 2); g.fillStyle = '#fff'; g.fillText(lab, x, y + rr - 2) }
         else { g.fillStyle = /^G/.test(s.r) ? '#fff' : (s.t >= 5 ? '#fff' : '#222'); g.fillText(String(s.t), x, y + fs * .36) }
       }
-      if (st.n > 1 && rr >= 3) { const lab = '×' + st.n; const fs = Math.round(clamp(rr * .55, 9, 12)); g.font = `700 ${fs}px "Be Vietnam Pro",sans-serif`; const bw = g.measureText(lab).width + 6, bx = x + rr * .7, by = y - rr * .7 - fs; g.fillStyle = '#1b1b1b'; g.beginPath(); g.roundRect ? g.roundRect(bx - 2, by, bw, fs + 3, 4) : g.rect(bx - 2, by, bw, fs + 3); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(lab, bx + 1, by + fs) }
+      if (st.n > 1 && rr >= 3) badges.push([x, y, rr, st.n, g.globalAlpha]);
       if (S.obj && objHas(c.id, s.i)) { g.strokeStyle = '#ff7a00'; g.lineWidth = S.obj.id === c.id && S.obj.i === s.i ? 3.5 : 2.5; g.beginPath(); g.arc(x, y, rr + 4, 0, TAU); g.stroke() }
     }
     g.globalAlpha = 1;
@@ -134,6 +135,8 @@ export function drawMap(g, w, h, v, opt = {}) {
     }
     if (bad.has(c.id) && opt.hatch !== false) { const [x, y] = T(c.cx, c.cz); g.fillStyle = hp; g.globalAlpha = .55; g.beginPath(); g.arc(x, y, radOf(c) * sc + 3, 0, TAU); g.fill(); g.globalAlpha = 1 }
   }
+  for (const [x, y, rr, n, al] of badges) { const lab = '×' + n; const fs = Math.round(clamp(rr * .55, 10, 12)); g.globalAlpha = al; g.font = `700 ${fs}px "Be Vietnam Pro",sans-serif`; const bw = g.measureText(lab).width + 6, bx = x + rr * .7, by = y - rr * .7 - fs; g.fillStyle = '#1b1b1b'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.roundRect ? g.roundRect(bx - 2, by, bw, fs + 3, 4) : g.rect(bx - 2, by, bw, fs + 3); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(lab, bx + 1, by + fs) }
+  g.globalAlpha = 1;
   for (const c of L.clumps) {
     g.globalAlpha = (c.kind === 'bomb' || c.kind === 'haz') && opt.sel !== false && hiOn() && !hiBomb(c) ? .18 : 1;
     if (c.kind === 'bomb') {
