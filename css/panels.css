@@ -42,3 +42,5 @@
 #briefForm td.mapn.under{color:var(--yel,#b8860b);font-weight:700}
 @keyframes hltFlash{0%,100%{box-shadow:none}30%,70%{box-shadow:0 0 0 3px var(--red,#c0392b)}}
 #dItems.flash{animation:hltFlash 1s ease 2;border-radius:8px}
+.lymix{font-size:11.5px;color:var(--mu);padding:4px 2px 0;line-height:1.7}
+.lymix .chip{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;vertical-align:-1px}

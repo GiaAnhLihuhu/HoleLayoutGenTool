@@ -277,3 +277,8 @@ Nguyên nhân và cách sửa:
 - Cụm mới thả từ thư viện (pattern và combo) tự dời tới chỗ trống gần nhất (tối đa 24 m) nếu chạm cụm có sẵn, giữ nguyên hình; toast báo đã dời bao xa (`placeFree`).
 - **Chế độ vẽ: công cụ Vuông** (phím 5): kéo chéo ra khung chữ nhật, object rải đều 4 cạnh, luôn có object ở 4 góc; "Số hàng viền" để lồng nhiều khung; "Giữ vuông" hoặc giữ Shift khi kéo để ra hình vuông. Kéo góc để chỉnh như Lưới.
 - Files: `js/ui/brief-form.js`, `js/ui/palette.js`, `js/ui/draw-mode.js`, `js/draw/tools.js` (rectStroke).
+
+## 2026-12-08 (39) — Lớp nhiều loại object hiện đủ; Xen kẽ cho cụm sửa tay / nét vẽ
+- Bảng lớp: lớp có nhiều loại object (nét vẽ nhiều mục như lưới bàn cờ, xen kẽ, sửa từng object) hiện thêm dòng thành phần "S1 · Apricot ×15  S4 · Banana_3 ×15…" — trước chỉ hiện loại chiếm đa số nên trông như cụm không nhận object đan.
+- Xen kẽ giờ áp được cho lớp đã sửa tay và nét vẽ: xen trên các điểm đang mang vai trò chính của lớp (chưa đặt object riêng), nên lưới bàn cờ 2 mục sẽ đan thêm mục thứ 3 thay vì thay hẳn một mục.
+- Files: `js/gen/patterns.js`, `js/ui/layers.js`, `css/panels.css`.

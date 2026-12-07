@@ -32,7 +32,8 @@ export function layersOf(c) {
   const inner = m => { const ss = slotsOf(m); return ss.length ? Math.min(...ss.map(s => hyp(s.x - cx, s.z - cz))) : 0; };
   // Lớp đã sửa tay (điểm tự do): vai trò / object / size hiển thị = giá trị chiếm đa số trong các điểm thật của lớp.
   const major = a => { const m = new Map(); a.forEach(v => m.set(v, (m.get(v) || 0) + 1)); let b = null, n = -1; m.forEach((k, v) => { if (k > n) { n = k; b = v; } }); return b; };
-  return mem.map(m => { if (m.pat === 'poly' && m.pts) { const ss = slotsOf(m); return { ring: false, c: m, role: major(ss.map(s => s.r)) || m.role, t: major(ss.map(s => s.t)) || m.tier, n: ss.length, id: major(ss.map(s => s.oid || null)), d: inner(m), mixed: new Set(ss.map(s => (s.oid || s.r) + ':' + s.t)).size > 1 }; }
+  return mem.map(m => { if (m.pat === 'poly' && m.pts) { const ss = slotsOf(m); const cnt = new Map(); ss.forEach(s => { const k = s.oid ? s.oid : s.r; cnt.set(k, (cnt.get(k) || 0) + 1); });
+      return { ring: false, c: m, role: major(ss.map(s => s.r)) || m.role, t: major(ss.map(s => s.t)) || m.tier, n: ss.length, id: major(ss.map(s => s.oid || null)), d: inner(m), mixed: cnt.size > 1, mix: [...cnt].sort((a, b) => b[1] - a[1]) }; }
     return { ring: false, c: m, role: m.role, t: m.tier, n: m.n, id: m.objId || null, d: inner(m) }; }).sort((a, b) => a.d - b.d);
 }
 
@@ -58,7 +59,7 @@ export function layersHTML(c) {
         <label data-tip="Goal nào (G), pack support nào (S) hay filler (F). Đổi vai trò thì object và size đi theo vai trò.">Vai trò<select data-lf="role">${roles.map(r => `<option ${r === l.role && !l.id ? 'selected' : ''}>${r}</option>`).join('')}${l.id ? '<option selected value="">riêng</option>' : ''}</select></label>
         <label data-tip="${fixedSize ? 'Size theo object của vai trò (catalog).' : 'Size của filler / object riêng.'}">Size<input data-lf="t" type="number" min="1" max="11" value="${l.t}" ${fixedSize || l.id ? 'disabled' : ''}></label>
         <label data-tip="Số object trong lớp.">SL<input data-lf="n" type="number" min="1" value="${l.n}" ${!l.ring && l.c.pat === 'poly' ? 'disabled' : ''}></label>
-      </div></div>`;
+      </div>${l.mix && l.mix.length > 1 ? `<div class="lymix" data-tip="Lớp này có nhiều loại object (nét vẽ nhiều mục / xen kẽ / sửa từng object). Đổi object hay vai trò ở trên sẽ đặt chung cho cả lớp.">${l.mix.slice(0, 5).map(([k, n]) => { const id = /^[GSF]\d*$/.test(k) ? (k === 'F' ? 'filler' : roleObj(k)?.id || k) : k; const r = /^[GS]\d+$/.test(k) ? k : (/^[GSF]\d*$/.test(k) ? 'F' : 'riêng'); return `<span class="chip" style="background:${chipCol(r === 'riêng' ? 'S' : r, 1)}"></span>${esc(r)} · ${esc(id)} ×${n}`; }).join(' &nbsp; ')}</div>` : ''}</div>`;
   }).join('');
   return `<h3 class="sec">Các lớp <span class="mu sm">trong → ngoài</span></h3>${rows}
     <div class="row" style="margin-top:6px"><button data-la="in" data-tip="Thêm một lớp vào trong cùng (nếu còn chỗ).">+ Lớp trong</button><button data-la="out" data-tip="Thêm một lớp bao ngoài cùng, cùng object với lớp ngoài cùng hiện tại.">+ Lớp ngoài</button></div>`;
