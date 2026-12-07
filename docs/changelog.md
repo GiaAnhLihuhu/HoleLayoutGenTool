@@ -178,3 +178,12 @@ Chạy bộ kiểm tra bất biến (`tests/sync-invariants.js`) qua 25 thao tá
 - **Cột Map mới** ở All objects: số object thật trên map (đếm giống file Unity, gồm filler dùng object đó), đỏ = nhiều hơn SL, vàng = ít hơn; tự cập nhật mỗi lần map đổi.
 - **Max hole size** khi đã có map: tính trên object thật của map (gồm filler); chưa có map thì theo SL. Cập nhật cùng cột Map.
 - Files: `js/app/history.js`, `js/ui/picker.js`, `js/ui/brief-form.js`, `js/ui/count-badge.js` (realCounts), `js/ui/right-panel.js`, `js/ui/brief-sync.js`, `js/ui/palette.js`, `js/ui/draw-mode.js`, `css/panels.css`, `tests/sync-invariants.js` (mới).
+
+## 2026-12-07 (21) — Bảng chọn object không khoá theo theme
+- Bảng chọn object mặc định "Mọi theme" (object cùng theme level vẫn xếp trước); đổi lọc theme thì tool nhớ cho lần sau. Bảng chọn goal (chỉ trong All objects) không lọc theme.
+- Files: `js/ui/picker.js`.
+
+## 2026-12-07 (22) — Xếp tầng khi vẽ và khi sửa object
+- Chế độ vẽ: thêm thông số chung **Số tầng** (1–6) cho mọi công cụ vẽ; mỗi điểm của nét được xếp chồng N object (sl = 0…N-1), map hiện badge ×N. Lưu trong tham số nét nên Vẽ lại / scale giữ số tầng.
+- Sửa object lẻ (bấm đúp): ô **Số tầng** — tăng thì chép object lên trên tại cùng điểm, giảm thì bỏ tầng trên cùng. Chọn nhiều object: ô Số tầng đặt cùng số tầng cho mọi điểm đang chọn. Undo được; cột Map / Unity đếm đủ các tầng.
+- Files: `js/ui/draw-mode.js`, `js/ui/edit-object.js` (stackIdx, setStack), `js/ui/inspector.js`.

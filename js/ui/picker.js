@@ -24,7 +24,7 @@ export function objPicker(o) {
   const d = document.createElement('div'); d.id = 'pick'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Chọn object'); if (pref.big) d.classList.add('big'); d.style.setProperty('--th', pref.th + 'px');
   d.innerHTML = `<div class="hd"><b>${esc(o.title || 'Chọn object')}</b><button id="pkB" class="ib" aria-label="${pref.big ? 'Thu gọn' : 'Mở rộng'}" data-tip="${pref.big ? 'Thu gọn bảng chọn' : 'Mở rộng bảng chọn gần full màn hình'}">${pref.big ? ICSHRINK : ICEXPAND}</button><button id="pkX" class="ib" aria-label="Đóng">×</button>
     <div class="row2"><input id="pkQ" placeholder="Tìm ID…" aria-label="Tìm ID" data-tip="Gõ một phần ID, ví dụ apple, cherry.">
-    <select id="pkT" aria-label="Theme" data-tip="Lọc theo theme. Mặc định là theme của level."><option value="">Mọi theme</option>${S.themes.map(t => `<option ${t === b.theme && !o.only ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <select id="pkT" aria-label="Theme" data-tip="Lọc theo theme. Mặc định Mọi theme; object cùng theme level xếp trước. Tool nhớ lựa chọn."><option value="">Mọi theme</option>${S.themes.map(t => `<option ${t === (o.only ? '' : pref.theme) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
     <select id="pkS" aria-label="Size" data-tip="Lọc theo size. Mặc định giữ size của object đang chọn."><option value="">Mọi size</option>${Array.from({ length: 11 }, (_, i) => `<option value="${i + 1}" ${!o.only && (o.size || cur?.pts) === i + 1 ? 'selected' : ''}>Size ${i + 1}</option>`).join('')}</select>
     <input id="pkZ" type="range" min="48" max="160" step="8" value="${pref.th}" aria-label="Cỡ ảnh" data-tip="Kéo để đổi cỡ ảnh. Tool nhớ cỡ bạn chọn."></div></div>
     <div class="gr" id="pkG"></div><div class="ft" id="pkF"></div>`;
@@ -40,7 +40,7 @@ export function objPicker(o) {
     $('#pkF').textContent = n > lim ? `${n} kết quả, hiện ${lim} đầu tiên. Gõ thêm để lọc.` : `${n} kết quả`; fillThumbs($('#pkG'));
     $('#pkG').querySelectorAll('button').forEach(x => x.onclick = () => { o.onPick(x.dataset.id); closePicker() })
   };
-  $('#pkQ').oninput = draw; $('#pkT').onchange = draw; $('#pkS').onchange = draw; $('#pkX').onclick = closePicker;
+  $('#pkQ').oninput = draw; $('#pkT').onchange = () => { if (!o.only) { pref.theme = $('#pkT').value; store.set('pick', pref) } draw() }; $('#pkS').onchange = draw; $('#pkX').onclick = closePicker;
   $('#pkZ').oninput = () => { pref.th = +$('#pkZ').value; d.style.setProperty('--th', pref.th + 'px'); store.set('pick', pref) };
   $('#pkB').onclick = () => { pref.big = !pref.big; store.set('pick', pref); const a = o.anchor; closePicker(); objPicker(o) }; draw(); $('#pkQ').focus();
   pk = e => { if (!d.contains(e.target) && !(o.anchor && o.anchor.contains(e.target))) closePicker() }; setTimeout(() => addEventListener('pointerdown', pk), 0)

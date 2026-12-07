@@ -1,6 +1,7 @@
 // ui/inspector.js — Inspector cụm / object đang chọn.
 import { reeval } from '../app/generate.js';
 import { pushUndo } from '../app/history.js';
+import { toast } from './toast.js';
 import { OPENS, OPS, OPTIP, PN } from '../core/constants.js';
 import { $, esc } from '../core/dom.js';
 import { TAU, clamp } from '../core/math.js';
@@ -11,7 +12,7 @@ import { UN, regionOf } from '../gen/layout-util.js';
 import { slotsOf } from '../gen/patterns.js';
 import { act, selC } from './actions.js';
 import { draw } from './draw.js';
-import { objC, objClear, objDelete, objEach, objList, roleItem, uncustomize } from './edit-object.js';
+import { objC, objClear, objDelete, objEach, objList, roleItem, setStack, stackIdx, uncustomize } from './edit-object.js';
 import { fillThumbs, objPicker } from './picker.js';
 import { setOp } from './ops.js';
 import { bindLayers, layersHTML } from './layers.js';
@@ -40,7 +41,7 @@ export function renderInsp() {
     objH = `<div style="border:2px solid #ff7a00;border-radius:10px;padding:8px;margin-bottom:10px"><b>${ol.length} object đã chọn</b><span class="mu"> · ${nc} cụm</span>
       <p class="note" style="margin:4px 0">Shift + bấm: thêm · Ctrl/Cmd + bấm: bỏ bớt · kéo vùng trống: chọn vùng · kéo object đã chọn: di chuyển cả nhóm.</p>
       <label data-tip="Đổi vai trò cho mọi object đang chọn.">Vai trò<select id="obR">${r0 ? '' : '<option value="" selected>— nhiều vai trò —</option>'}${roles2.map(r => `<option ${r === r0 ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
-      <div class="row" style="margin-top:8px"><button id="obP" data-tip="Đặt cùng một object từ catalog cho mọi điểm đang chọn.">Đổi object…</button><button id="obC" data-tip="Bỏ object riêng, dùng lại object của vai trò.">Bỏ object riêng</button><button id="obD" data-tip="Xoá mọi object đang chọn (phím Delete).">Xoá ${ol.length} object</button><button id="obX" data-tip="Thoát chế độ sửa object (Esc).">Xong</button></div></div>`;
+      <div class="row" style="margin-top:8px"><label class="sm" style="display:flex;gap:6px;align-items:center;color:var(--ink)" data-tip="Đặt số tầng cho mọi điểm đang chọn (1 = không chồng).">Số tầng<input id="obL" type="number" min="1" max="8" value="${Math.max(...ol.map(o => stackIdx(o.c, o.i).length))}" style="width:56px"></label><button id="obP" data-tip="Đặt cùng một object từ catalog cho mọi điểm đang chọn.">Đổi object…</button><button id="obC" data-tip="Bỏ object riêng, dùng lại object của vai trò.">Bỏ object riêng</button><button id="obD" data-tip="Xoá mọi object đang chọn (phím Delete).">Xoá ${ol.length} object</button><button id="obX" data-tip="Thoát chế độ sửa object (Esc).">Xong</button></div></div>`;
   } else if (oc && S.obj.i < oc.n) {
     c = oc; const i = S.obj.i; const role = oc.sr[i] || oc.role; const oid = oc.sid[i] || roleItem(role, oc.st[i]); const cat = S.byId.get(oid); const rs = roleSize(role);
     const roles2 = ['F', ...S.brief.goals.map((g, k) => 'G' + (k + 1)), ...S.brief.sup.map((x, k) => 'S' + (k + 1))];
@@ -48,7 +49,8 @@ export function renderInsp() {
       <div><b>Object ${i + 1}/${oc.n}</b><div class="mu">${esc(oid || 'filler (chọn ở bước Fill)')} · size ${oc.st[i] || oc.tier}${oc.sid[i] ? ' · object riêng' : ''}</div></div></div>
       ${cat && rs && cat.pts !== rs && role !== 'F' ? `<p class="note" style="color:var(--yel)">Object này size ${cat.pts}, khác size của ${role} (${rs}).</p>` : ''}
       <div class="g2" style="margin-top:6px"><label data-tip="Đổi vai trò riêng object này: goal nào, pack support nào, hay filler.">Vai trò<select id="obR">${roles2.map(r => `<option ${r === role ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
-      <label data-tip="Kéo object trên map để di chuyển (snap 0.25 m, giữ Alt để tắt snap).">Vị trí<span class="mu" style="display:block;margin-top:6px">kéo trên map</span></label></div>
+      <label data-tip="Số object xếp chồng tại điểm này (1 = không chồng). Tăng = chép object lên trên; giảm = bỏ tầng trên cùng. Trên map hiện badge ×N.">Số tầng<input id="obL" type="number" min="1" max="8" value="${stackIdx(oc, i).length}"></label></div>
+      <p class="note" style="margin:4px 0 0">Kéo object trên map để di chuyển (snap 0.25 m, giữ Alt để tắt snap).</p>
       <div class="row" style="margin-top:8px"><button id="obP" data-tip="Chọn object khác từ catalog cho riêng điểm này.">Đổi object…</button>${oc.sid[i] ? '<button id="obC" data-tip="Bỏ object riêng, dùng lại object của vai trò.">Bỏ object riêng</button>' : ''}<button id="obD" data-tip="Xoá object này khỏi cụm (phím Delete).">Xoá object</button><button id="obX" data-tip="Thoát chế độ sửa object (Esc).">Xong</button></div></div>`
   }
   const fixed = ['bomb', 'haz', 'path'].includes(c.kind); const isOpen = c.kind === 'open' && !!c.rings;
@@ -73,9 +75,12 @@ export function renderInsp() {
     $('#obR').onchange = e => { const v = e.target.value; if (!v) return; objEach((c2, j) => { c2.sr[j] = v; const t = c2.sid[j] ? S.byId.get(c2.sid[j])?.pts : roleSize(v); c2.st[j] = t || c2.st[j]; }) };
     $('#obC').onclick = () => objEach((c2, j) => { c2.sid[j] = null; c2.st[j] = roleSize(c2.sr[j] || c2.role) || c2.st[j]; });
     $('#obD').onclick = objDelete; $('#obX').onclick = () => { objClear(); renderInsp(); draw() };
+    $('#obL').onchange = e => { const m = num(e.target.value); pushUndo(); const by = new Map(); ol.forEach(({ c: c2, i: j }) => { const k = c2.pts[j].join(','); if (!by.has(c2)) by.set(c2, new Map()); by.get(c2).set(k, j) });
+      for (const [c2, pts] of by) [...pts.values()].sort((a, b) => b - a).forEach(j => setStack(c2, j, m)); objClear(); toast('Đã đặt ' + m + ' tầng cho ' + ol.length + ' điểm.'); reeval(true) };
     $('#obP').onclick = () => objPicker({ anchor: $('#obP'), cur: null, title: 'Chọn object cho ' + ol.length + ' điểm', onPick: id => objEach((c2, j) => { c2.sid[j] = id; c2.st[j] = S.byId.get(id).pts; }) });
   } else if (objH) {
     const oc2 = objC(), i = S.obj.i; $('#obR').onchange = e => { pushUndo(); oc2.sr[i] = e.target.value; const t = oc2.sid[i] ? S.byId.get(oc2.sid[i])?.pts : roleSize(e.target.value); oc2.st[i] = t || oc2.st[i]; oc2.ver++; reeval(true) };
+    $('#obL').onchange = e => { pushUndo(); S.obj.i = setStack(oc2, i, num(e.target.value)); S.objs = null; reeval(true) };
     $('#obD').onclick = objDelete; $('#obX').onclick = () => { objClear(); renderInsp(); draw() }; if ($('#obC')) $('#obC').onclick = () => { pushUndo(); oc2.sid[i] = null; oc2.st[i] = roleSize(oc2.sr[i]) || oc2.st[i]; oc2.ver++; reeval(true) };
     $('#obP').onclick = () => objPicker({ anchor: $('#obP'), cur: oc2.sid[i] || roleItem(oc2.sr[i], oc2.st[i]), title: 'Chọn object cho điểm ' + (i + 1), onPick: id => { pushUndo(); oc2.sid[i] = id; oc2.st[i] = S.byId.get(id).pts; oc2.ver++; reeval(true) } })
   }

@@ -25,7 +25,7 @@ const HINT = {
   brush: 'Giữ chuột và vẽ tự do: object nối nhau dọc theo nét bút (như Đường nhưng vẽ tay). Thả chuột là xong một nét.',
   erase: 'Giữ chuột và quét qua các object để xoá.',
 };
-const DEF = { jitter: 0, seed: 1, kp: 1.05, avoid: true, closed: false, curved: false, rows: 1, sides: 0, arc: 360, rings: 1, rot: 0, kind: 'square', radius: 3, density: 50, mode: 'mix', seq: '1,2' };
+const DEF = { stack: 1, jitter: 0, seed: 1, kp: 1.05, avoid: true, closed: false, curved: false, rows: 1, sides: 0, arc: 360, rings: 1, rot: 0, kind: 'square', radius: 3, density: 50, mode: 'mix', seq: '1,2' };
 
 /* ---------- mục brush ---------- */
 const roleObj = r => r[0] === 'G' ? S.brief.goals[+r.slice(1) - 1] : r[0] === 'S' ? S.brief.sup[+r.slice(1) - 1] : null;
@@ -96,10 +96,11 @@ function syncBtn() { const b = $('#drawBtn'); if (b) b.classList.toggle('on', !!
 
 /** Ghi điểm của nét vào cụm c (pat 'poly'), lưu tham số nét để vẽ lại / scale. */
 function applyPts(c, pts, D) {
+  const k = Math.max(1, Math.min(6, D.p.stack | 0 || 1)); if (k > 1) pts = pts.flatMap(q => Array.from({ length: k }, (_, l) => ({ ...q, l })));
   const cx = pts.reduce((a, q) => a + q.x, 0) / pts.length, cz = pts.reduce((a, q) => a + q.z, 0) / pts.length;
   Object.assign(c, {
     pat: 'poly', custom: true, cx: +cx.toFixed(2), cz: +cz.toFixed(2), ax: cx, az: cz, rot: 0, n: pts.length,
-    pts: pts.map(q => [+(q.x - cx).toFixed(3), +(q.z - cz).toFixed(3)]), sr: pts.map(q => q.it.r), st: pts.map(q => q.it.t), sl: pts.map(() => 0), sid: pts.map(q => q.it.oid),
+    pts: pts.map(q => [+(q.x - cx).toFixed(3), +(q.z - cz).toFixed(3)]), sr: pts.map(q => q.it.r), st: pts.map(q => q.it.t), sl: pts.map(q => q.l || 0), sid: pts.map(q => q.it.oid),
     role: pts[0].it.r, tier: pts[0].it.t, name: 'Nét vẽ · ' + DTOOLS[D.tool][0], ver: (c.ver || 0) + 1, _k: null,
     draw: { tool: D.tool, p: { ...D.p }, ctrl: D.ctrl.map(q => q.slice()), items: D.items.map(x => ({ ...x })) },
   });
@@ -247,7 +248,8 @@ export function renderDrawPanel() {
     <div class="g2" style="margin-top:6px">${field('mode', 'Trộn', `<select data-dp="mode"><option value="mix" ${p.mode === 'mix' ? 'selected' : ''}>Theo tỉ lệ</option><option value="seq" ${p.mode === 'seq' ? 'selected' : ''}>Lặp theo thứ tự</option></select>`, 'Theo tỉ lệ: bốc ngẫu nhiên theo số ở mỗi mục. Lặp theo thứ tự: theo chuỗi số mục, ví dụ 1,2,1,3.')}
       ${p.mode === 'seq' ? field('seq', 'Chuỗi', inp('seq', p.seq), 'Số thứ tự mục, cách nhau dấu phẩy. Ví dụ 1,2 = xen kẽ.') : ''}
       ${field('kp', 'Khoảng cách', inp('kp', p.kp, 'type="number" min="1" max="1.8" step="0.05"'), 'Bội số footprint của object lớn nhất: 1.0 sát nhau, 1.3–1.6 thưa.')}
-      ${field('avoid', 'Tránh đè', `<select data-dp="avoid"><option value="1" ${p.avoid ? 'selected' : ''}>Có</option><option value="" ${p.avoid ? '' : 'selected'}>Không</option></select>`, 'Bỏ các điểm đè lên object đang có (preview tô đỏ).')}</div>`}
+      ${field('avoid', 'Tránh đè', `<select data-dp="avoid"><option value="1" ${p.avoid ? 'selected' : ''}>Có</option><option value="" ${p.avoid ? '' : 'selected'}>Không</option></select>`, 'Bỏ các điểm đè lên object đang có (preview tô đỏ).')}
+      ${field('stack', 'Số tầng', inp('stack', p.stack || 1, 'type="number" min="1" max="6"'), 'Mỗi điểm xếp chồng bao nhiêu object (1 = không chồng). Trên map hiện badge ×N.')}</div>`}
     <h3 class="sec">Thông số ${esc(DTOOLS[D.tool][0].toLowerCase())}</h3><div class="g2">${toolP}</div>
     <div class="row" style="margin-top:10px">${D.tool !== 'erase' && D.tool !== 'brush' ? '<button class="pri" id="dOk" data-tip="Tạo cụm từ nét đang vẽ (Enter).">Xong nét (Enter)</button>' : ''}<button id="dEnd" data-tip="Thoát chế độ vẽ (Esc khi không có nét dở).">Thoát vẽ</button></div>`;
   import('./picker.js').then(m => m.fillThumbs(el));

@@ -43,3 +43,21 @@ export function objDelete() {
 }
 /** Áp một thay đổi lên mọi object đang chọn. fn(c, i). */
 export function objEach(fn) { const ls = objList(); if (!ls.length) return; pushUndo(); const cs = new Set(); ls.forEach(({ c, i }) => { fn(c, i); cs.add(c); }); cs.forEach(c => c.ver++); reeval(true); }
+
+/* Xếp tầng tại một điểm: các phần tử của cụm custom có cùng toạ độ pts là các tầng (sl = 0, 1, …). */
+export function stackIdx(c, i) { const [x, z] = c.pts[i]; const out = []; c.pts.forEach((p, j) => { if (p[0] === x && p[1] === z) out.push(j) }); return out; }
+/** Đặt số tầng tại điểm của phần tử i thành m. Thêm: chép tầng trên cùng lên trên. Bớt: bỏ các tầng trên cùng (giữ i nếu được).
+ *  Trả chỉ số mới của i. Không tự pushUndo. */
+export function setStack(c, i, m) {
+  m = Math.max(1, Math.min(8, m | 0)); const g = stackIdx(c, i); c.sl = c.sl || c.pts.map(() => 0);
+  if (m > g.length) {
+    const top = g.reduce((a, j) => (c.sl[j] || 0) >= (c.sl[a] || 0) ? j : a, g[0]); let lv = (c.sl[top] || 0);
+    for (let k = g.length; k < m; k++) { c.pts.push(c.pts[top].slice()); c.sr.push(c.sr[top]); c.st.push(c.st[top]); c.sl.push(++lv); c.sid.push(c.sid[top] ?? null); }
+  } else if (m < g.length) {
+    const rm = g.filter(j => j !== i).sort((a, b) => (c.sl[b] || 0) - (c.sl[a] || 0)).slice(0, g.length - m).sort((a, b) => b - a);
+    rm.forEach(j => { ['pts', 'sr', 'st', 'sl', 'sid'].forEach(k => c[k] && c[k].splice(j, 1)); if (j < i) i--; });
+    // đánh lại tầng 0..m-1 theo thứ tự cũ
+    stackIdx(c, i).sort((a, b) => (c.sl[a] || 0) - (c.sl[b] || 0)).forEach((j, k) => { c.sl[j] = k; });
+  }
+  c.n = c.pts.length; c.ver = (c.ver || 0) + 1; c._k = null; return i;
+}
