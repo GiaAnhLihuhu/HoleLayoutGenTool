@@ -55,7 +55,7 @@ export function ringStroke(c, radius, { sides = 0, arc = 360, rings = 1, pitch =
   return out;
 }
 
-/** Lưới trong khung p0–p1. kind: square | hex (so le) | checker (bàn cờ, k chẵn/lẻ) | border (chỉ viền). */
+/** Lưới trong khung p0–p1. kind: square | hex (so le) | checker (bàn cờ: k = i + j, chẵn/lẻ là 2 màu, lặp n mục theo đường chéo) | border (chỉ viền). */
 export function gridStroke(p0, p1, { kind = 'square', pitch = 1, rot = 0 } = {}) {
   const cx = (p0[0] + p1[0]) / 2, cz = (p0[1] + p1[1]) / 2, w = Math.abs(p1[0] - p0[0]), h = Math.abs(p1[1] - p0[1]);
   const dz = kind === 'hex' ? pitch * .866 : pitch;
@@ -65,7 +65,7 @@ export function gridStroke(p0, p1, { kind = 'square', pitch = 1, rot = 0 } = {})
     if (kind === 'border' && i > 0 && j > 0 && i < nx - 1 && j < nz - 1) continue;
     const off = kind === 'hex' && j % 2 ? pitch / 2 : 0; if (off && i === nx - 1) continue;
     const lx = -((nx - 1) * pitch) / 2 + i * pitch + off, lz = -((nz - 1) * dz) / 2 + j * dz;
-    out.push({ x: cx + lx * ca - lz * sa, z: cz + lx * sa + lz * ca, k: kind === 'checker' ? (i + j) % 2 : out.length });
+    out.push({ x: cx + lx * ca - lz * sa, z: cz + lx * sa + lz * ca, k: kind === 'checker' ? i + j : out.length });
   }
   return out;
 }

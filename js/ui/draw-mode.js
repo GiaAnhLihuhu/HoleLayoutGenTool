@@ -26,7 +26,7 @@ const HINT = {
   brush: 'Giữ chuột và vẽ tự do: object nối nhau dọc theo nét bút (như Đường nhưng vẽ tay). Thả chuột là xong một nét.',
   erase: 'Giữ chuột và quét qua các object để xoá.',
 };
-const DEF = { stack: 1, jitter: 0, seed: 1, kp: 1.05, avoid: true, closed: false, curved: false, rows: 1, sides: 0, arc: 360, rings: 1, rot: 0, kind: 'square', radius: 3, density: 50, mode: 'mix', seq: '1,2' };
+const DEF = { stack: 1, jitter: 0, seed: 1, kp: 1.05, avoid: true, closed: false, curved: false, rows: 1, sides: 0, arc: 360, rings: 1, rot: 0, kind: 'square', radius: 3, density: 50, mode: 'mix', seq: '' };
 
 /* ---------- mục brush ---------- */
 const roleObj = r => r[0] === 'G' ? S.brief.goals[+r.slice(1) - 1] : r[0] === 'S' ? S.brief.sup[+r.slice(1) - 1] : null;
@@ -37,7 +37,14 @@ function resolve(key) {
 const itemCol = it => /^G/.test(it.r) ? GCOL[it.r] : supCol(it.t);
 function picker(D) {
   const its = D.items.map(x => ({ ...resolve(x.key), w: Math.max(0, +x.w || 0) }));
-  if (D.p.mode === 'seq') { const seq = String(D.p.seq || '1').split(/[,\s]+/).map(x => (x | 0) - 1).filter(i => i >= 0 && i < its.length); return k => its[seq.length ? seq[k % seq.length] : 0] || its[0]; }
+  if (!its.length) return () => null;
+  if (D.p.mode === 'seq') {
+    // Chuỗi trống (hoặc giá trị mặc định cũ "1,2" khi có hơn 2 mục) = lần lượt mọi mục theo thứ tự.
+    const raw = String(D.p.seq || '').trim(); const auto = !raw || (raw === '1,2' && its.length > 2);
+    let seq = auto ? its.map((_, i) => i) : raw.split(/[,\s]+/).map(x => (x | 0) - 1).filter(i => i >= 0 && i < its.length); if (!seq.length) seq = its.map((_, i) => i);
+    return k => its[seq[((k % seq.length) + seq.length) % seq.length]];
+  }
+  if (D.tool === 'grid' && D.p.kind === 'checker' && its.length >= 2) return k => its[k % 2];   // bàn cờ trộn tỉ lệ: 2 mục đầu
   const tot = its.reduce((a, b) => a + b.w, 0) || 1;
   return k => { const r = mulberry(hash(k, 7919))() * tot; let acc = 0; for (const it of its) { acc += it.w; if (r < acc) return it; } return its[its.length - 1]; };
 }
@@ -241,7 +248,7 @@ export function renderDrawPanel() {
       ${field('rot', 'Xoay (°)', inp('rot', p.rot, 'type="number" step="15"'), 'Xoay điểm bắt đầu / đa giác.')}`,
     rect: `${field('rows', 'Số hàng viền', inp('rows', p.rows, 'type="number" min="1" max="4"'), 'Số khung lồng vào trong, cách nhau một bước.')}
       ${field('square', 'Giữ vuông', `<select data-dp="square"><option value="">Không</option><option value="1" ${p.square ? 'selected' : ''}>Có</option></select>`, 'Luôn ra hình vuông (hoặc giữ Shift khi kéo).')}`,
-    grid: `${field('kind', 'Kiểu', `<select data-dp="kind">${[['square', 'Vuông'], ['hex', 'So le'], ['checker', 'Bàn cờ (2 mục)'], ['border', 'Chỉ viền']].map(([k, l]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`, 'Bàn cờ: ô xen kẽ dùng mục 1 và mục 2 của brush.')}
+    grid: `${field('kind', 'Kiểu', `<select data-dp="kind">${[['square', 'Vuông'], ['hex', 'So le'], ['checker', 'Bàn cờ'], ['border', 'Chỉ viền']].map(([k, l]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`, 'Bàn cờ: ô xen kẽ dùng mục 1 và mục 2 của brush.')}
       ${field('rot', 'Xoay (°)', inp('rot', p.rot, 'type="number" step="15"'), 'Xoay cả lưới.')}`,
     brush: `${field('rows', 'Số hàng', inp('rows', p.rows || 1, 'type="number" min="1" max="6"'), 'Số hàng object chạy song song theo nét bút. 1 = một đường object nối nhau.')}
       ${field('jitter', 'Độ lộn xộn (%)', inp('jitter', p.jitter || 0, 'type="number" min="0" max="100" step="10"'), '0 = thẳng hàng theo nét; cao hơn = lệch ngẫu nhiên quanh nét.')}`,
@@ -258,7 +265,7 @@ export function renderDrawPanel() {
     ${D.tool === 'erase' ? '' : `<div id="dItems"><h3 class="sec">Object vẽ</h3>${items || '<p class="note" style="color:var(--red,#c0392b);font-weight:600">⚠ Chưa có object để vẽ. Chọn Goal / support hoặc bấm + Object… bên dưới.</p>'}
     <div class="row" style="margin-top:6px"><select id="dAddR" aria-label="Thêm vai trò"><option value="">+ Goal / support…</option>${roles.map(r => `<option>${r} · ${esc(roleObj(r)?.id || '')}</option>`).join('')}</select><button id="dAddO" data-tip="Thêm một object bất kỳ trong catalog (tính là filler).">+ Object…</button></div></div>
     <div class="g2" style="margin-top:6px">${field('mode', 'Trộn', `<select data-dp="mode"><option value="mix" ${p.mode === 'mix' ? 'selected' : ''}>Theo tỉ lệ</option><option value="seq" ${p.mode === 'seq' ? 'selected' : ''}>Lặp theo thứ tự</option></select>`, 'Theo tỉ lệ: bốc ngẫu nhiên theo số ở mỗi mục. Lặp theo thứ tự: theo chuỗi số mục, ví dụ 1,2,1,3.')}
-      ${p.mode === 'seq' ? field('seq', 'Chuỗi', inp('seq', p.seq), 'Số thứ tự mục, cách nhau dấu phẩy. Ví dụ 1,2 = xen kẽ.') : ''}
+      ${p.mode === 'seq' ? field('seq', 'Chuỗi', inp('seq', p.seq, `placeholder="${D.items.map((_, i) => i + 1).join(',') || '1,2'}"`), 'Số thứ tự mục, cách nhau dấu phẩy, vd 1,2,3 hoặc 1,1,2. Để trống = lần lượt mọi mục. Lưới bàn cờ: lặp theo đường chéo.') : ''}
       ${field('kp', 'Khoảng cách', inp('kp', p.kp, 'type="number" min="1" max="1.8" step="0.05"'), 'Bội số footprint của object lớn nhất: 1.0 sát nhau, 1.3–1.6 thưa.')}
       ${field('avoid', 'Tránh đè', `<select data-dp="avoid"><option value="1" ${p.avoid ? 'selected' : ''}>Có</option><option value="" ${p.avoid ? '' : 'selected'}>Không</option></select>`, 'Bỏ các điểm đè lên object đang có (preview tô đỏ).')}
       ${field('stack', 'Số tầng', inp('stack', p.stack || 1, 'type="number" min="1" max="6"'), 'Mỗi điểm xếp chồng bao nhiêu object (1 = không chồng). Trên map hiện badge ×N.')}</div>`}
