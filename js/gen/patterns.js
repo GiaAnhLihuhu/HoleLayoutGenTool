@@ -109,6 +109,23 @@ export const PAT = {
     const st = p * (c.kp2 || 1.05); const r0 = c.r || p * 1.5; const out = []; for (let i = 0; i < m; i++) { const L = base + (plus.has(i) ? 1 : 0); const a = TAU * i / m + (c.a0 || 0); for (let j = 0; j < L; j++)out.push({ x: (r0 + j * st) * Math.cos(a), z: (r0 + j * st) * Math.sin(a) }) } return out
   },
   frameR(n, p, c) { const hx = c.hx || n * p / 8, hz = c.hz || n * p / 8; return sampleP([[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]], n, true) },
+  /** Khung tam giác đều (đỉnh hướng lên), c.r = bán kính ngoại tiếp. */
+  triR(n, p, c) { const R = c.r || n * p / (3 * Math.sqrt(3)); return sampleP(regPoly(3, R, PI / 2), n, true) },
+  /** Bát quái: Thái cực ở giữa (vòng + đường chữ S + 2 chấm) và 8 quẻ quanh tâm, mỗi quẻ 3 hào
+   *  (hào liền 3 object, hào đứt 2 object chừa khe giữa). Thứ tự Tiên thiên theo chiều kim đồng hồ từ trên: Càn, Đoài, Ly, Chấn, Khôn, Cấn, Khảm, Tốn.
+   *  Số object cố định theo hình (~76), không theo n. */
+  bagua(n, p) {
+    const out = []; const R0 = 2.6 * p, h = R0 / 2; circ(R0, Math.max(10, Math.round(TAU * R0 / p)), PI / 2).forEach(q => out.push(q));
+    // đường chữ S: nửa vòng phải quanh (0, h) và nửa vòng trái quanh (0, -h); tâm (0,0) một lần
+    const k = Math.max(2, Math.round(PI * h / p)); out.push({ x: 0, z: 0 });
+    for (let i = 1; i < k; i++) { const a = PI / 2 - PI * i / k; if (a > PI / 6) continue;   // bỏ đoạn sát vòng ngoài cho thoáng
+      out.push({ x: h * Math.cos(a), z: h + h * Math.sin(a) }, { x: -h * Math.cos(a), z: -h - h * Math.sin(a) }); }
+    out.push({ x: 0, z: h }, { x: 0, z: -h });                              // 2 chấm âm dương ở tâm 2 nửa
+    const TRI = ['111', '110', '101', '100', '000', '001', '010', '011']; const R1 = R0 + 2.2 * p;
+    TRI.forEach((bits, k) => { const a = PI / 2 - k * PI / 4, ux = Math.cos(a), uz = Math.sin(a), tx = -uz, tz = ux;
+      [...bits].forEach((b, j) => { const r = R1 + j * p; const offs = b === '1' ? [-p, 0, p] : [-p, p]; offs.forEach(o => out.push({ x: ux * r + tx * o, z: uz * r + tz * o })); }); });
+    return out;
+  },
   diamondR(n, p, c) { const D = c.r || n * p / (4 * Math.SQRT2); return sampleP([[D, 0], [0, D], [-D, 0], [0, -D]], n, true) },
   dfill(n, p) {
     const pts = []; const L = Math.ceil(Math.sqrt(n)) + 2; for (let i = -L; i <= L; i++)for (let j = -L; j <= L; j++)pts.push({ x: (i + j) * p * Math.SQRT1_2, z: (i - j) * p * Math.SQRT1_2, d: Math.max(Math.abs(i), Math.abs(j)) + (Math.abs(i) + Math.abs(j)) * .01 });
@@ -197,7 +214,7 @@ export function interSrc(c) {
 export function idRole(id) { const B = S.brief; if (!B || !id) return null; const g = B.goals.findIndex(o => o.id === id); if (g >= 0) return 'G' + (g + 1); const k = B.sup.findIndex(o => o.id === id); return k >= 0 ? 'S' + (k + 1) : null; }
 /** Pattern dạng đường (vòng, xoắn, cung, khung…): xen theo thứ tự dọc từng đường; mỗi đường mới (điểm kế tiếp cách xa) đổi màu bắt đầu
  *  để các đường kề nhau lệch nhau. */
-const SEQ = new Set(['ring', 'dring', 'conc', 'spiral', 'arc', 'line', 'frame', 'star', 'heart', 'sunburst', 'flower', 'polyR', 'ringR', 'frameR', 'diamondR', 'raysR']);
+const SEQ = new Set(['ring', 'dring', 'conc', 'spiral', 'arc', 'line', 'frame', 'star', 'heart', 'sunburst', 'flower', 'polyR', 'ringR', 'frameR', 'diamondR', 'triR', 'raysR']);
 export function paritySeq(pts, p) {
   const out = new Int8Array(pts.length); let start = 0, k = 0;
   for (let i = 0; i < pts.length; i++) { if (i && Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z) > p * 1.6) { start ^= 1; k = 0; } out[i] = (start + k++) & 1; }

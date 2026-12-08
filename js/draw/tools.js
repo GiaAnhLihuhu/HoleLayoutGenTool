@@ -131,3 +131,21 @@ export function rectStroke(p0, p1, { rows = 1, pitch = 1 } = {}) {
   }
   return out;
 }
+
+/** Khung tam giác trong hộp p0–p1 (đỉnh ở cạnh trên, đáy ở cạnh dưới): object rải đều 3 cạnh, luôn có object ở 3 đỉnh.
+ *  rows > 1: thêm các tam giác lồng vào trong (thu về tâm nội tiếp, mỗi hàng cách nhau một bước). */
+export function triStroke(p0, p1, { rows = 1, pitch = 1 } = {}) {
+  const x0 = Math.min(p0[0], p1[0]), x1 = Math.max(p0[0], p1[0]), z0 = Math.min(p0[1], p1[1]), z1 = Math.max(p0[1], p1[1]);
+  const A = [(x0 + x1) / 2, z1], B = [x0, z0], C = [x1, z0];
+  const a = Math.hypot(B[0] - C[0], B[1] - C[1]), b = Math.hypot(A[0] - C[0], A[1] - C[1]), c = Math.hypot(A[0] - B[0], A[1] - B[1]); const per = a + b + c || 1;
+  const I = [(a * A[0] + b * B[0] + c * C[0]) / per, (a * A[1] + b * B[1] + c * C[1]) / per]; const area = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; const rin = 2 * area / per;
+  const out = []; let k = 0;
+  for (let j = 0; j < rows; j++) {
+    const f = rin > 0 ? (rin - j * pitch) / rin : 0; if (f <= 0) break;
+    const P = [A, B, C].map(q => [I[0] + (q[0] - I[0]) * f, I[1] + (q[1] - I[1]) * f]);
+    if (rin * f < pitch * .5) { out.push({ x: I[0], z: I[1], k: k++ }); break; }
+    for (let s = 0; s < 3; s++) { const u = P[s], v = P[(s + 1) % 3]; const L = Math.hypot(v[0] - u[0], v[1] - u[1]); const n = Math.max(1, Math.round(L / pitch));
+      for (let i = 0; i < n; i++) out.push({ x: u[0] + (v[0] - u[0]) * i / n, z: u[1] + (v[1] - u[1]) * i / n, k: k++ }); }
+  }
+  return out;
+}

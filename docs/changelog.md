@@ -295,3 +295,9 @@ Nguyên nhân và cách sửa:
 ## 2026-12-08 (42) — Chọn hình khi thêm lớp trong / ngoài
 - Cạnh nút "+ Lớp trong / + Lớp ngoài" có ô **Hình**: Tròn (như cũ), Chữ nhật (ôm sát cụm hiện tại), Vuông, Thoi. Lớp ngoài bao quanh mọi object của cụm cách một bước; lớp trong lấy khoảng trống còn lại ở tâm. Tool nhớ lựa chọn. Vòng mở màn vẫn chỉ thêm vòng tròn.
 - Files: `js/ui/layers.js`.
+
+## 2026-12-08 (43) — Tam giác (vẽ + lớp), pattern Bát quái
+- **Vẽ: công cụ Tam giác** (phím 6): kéo chéo ra hộp, tam giác đỉnh ở cạnh trên, đáy ở cạnh dưới; object rải đều 3 cạnh, luôn có object ở 3 đỉnh; "Số hàng viền" lồng tam giác vào trong (thu về tâm nội tiếp); "Tam giác đều" hoặc giữ Shift để ra tam giác đều.
+- **+ Lớp trong / ngoài**: ô Hình thêm **Tam giác** (pattern mới `triR`, khung tam giác đều đỉnh hướng lên). Lớp ngoài ôm mọi object của cụm theo 3 cạnh, cách một bước.
+- **Thư viện pattern: Bát quái** (`bagua`): Thái cực ở giữa (vòng + đường chữ S + 2 chấm âm dương) và 8 quẻ Tiên thiên quanh tâm (Càn, Đoài, Ly, Chấn, Khôn, Cấn, Khảm, Tốn), mỗi quẻ 3 hào — hào liền 3 object, hào đứt 2 object chừa khe. Khoảng 83 object, size theo object của vai trò.
+- Files: `js/gen/patterns.js` (triR, bagua), `js/core/constants.js`, `js/ui/palette.js`, `js/ui/draw-mode.js`, `js/draw/tools.js` (triStroke), `js/ui/layers.js`, `js/ui/transform.js`.

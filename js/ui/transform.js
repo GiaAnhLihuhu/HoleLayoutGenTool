@@ -9,7 +9,7 @@ import { toast } from './toast.js';
 
 const unitOf = c => c.uid != null && c.uid >= 0 ? c.uid : 'c' + c.id;
 /** Các pattern rải trên đường viền (số object tỉ lệ với kích thước); còn lại là pattern lấp diện tích (tỉ lệ với bình phương). */
-const PERIM = new Set(['ring', 'dring', 'ringR', 'polyR', 'frameR', 'diamondR', 'frame', 'arc', 'line', 'lanes', 'spiral', 'raysR', 'sunburst']);
+const PERIM = new Set(['ring', 'dring', 'ringR', 'polyR', 'frameR', 'diamondR', 'triR', 'frame', 'arc', 'line', 'lanes', 'spiral', 'raysR', 'sunburst']);
 
 /** Gộp các unit đang chọn thành một unit (chung uid). Các lớp giữ nguyên vị trí. */
 export function mergeUnits(cs) {
@@ -55,7 +55,7 @@ export function growUnits(cs, f) {
  *  - Pattern viền (vòng, khung, đường…): kéo giãn đường viền rồi rải lại dọc đường.
  *  - Pattern lấp diện tích: hình được kéo giãn làm khuôn, lấp lưới lục giác cùng bước.
  * Vai trò / object riêng / tầng / hướng của mỗi điểm mới lấy theo điểm gốc gần nhất. Lớp chuyển sang dạng điểm tự do. */
-const CLOSED = new Set(['ring', 'ringR', 'polyR', 'frameR', 'diamondR', 'frame', 'star', 'heart']);
+const CLOSED = new Set(['ring', 'ringR', 'polyR', 'frameR', 'diamondR', 'triR', 'frame', 'star', 'heart']);
 const PATH = new Set([...CLOSED, 'arc', 'line', 'spiral']);
 const SQUARE = new Set(['grid', 'rows', 'bricks', 'lanes', 'striped', 'checker', 'cross']);
 const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 1; };

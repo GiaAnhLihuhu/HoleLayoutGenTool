@@ -15,11 +15,11 @@ import { closePicker } from './picker.js';
 import { toast } from './toast.js';
 import { findOverlaps, objectsOf } from '../sim/overlap.js';
 
-export const PAL = { combo: ['flower5', 'sframe', 'dia2', 'eye', 'boxL', 'bars', 'fort', 'firework', 'tguard', 'guard', 'gift', 'mask', 'cage', 'fence', 'stitch'], pat: ['ring', 'dring', 'conc', 'grid', 'rows', 'diag', 'tri', 'arc', 'frame', 'spiral', 'flower', 'sunburst', 'pile', 'bubble', 'diamond', 'cross', 'hex', 'striped', 'star', 'heart'], other: ['tower', 'bomb-L', 'bomb-M', 'bomb-S', 'haz'] };
+export const PAL = { combo: ['flower5', 'sframe', 'dia2', 'eye', 'boxL', 'bars', 'fort', 'firework', 'tguard', 'guard', 'gift', 'mask', 'cage', 'fence', 'stitch'], pat: ['ring', 'dring', 'conc', 'grid', 'rows', 'diag', 'tri', 'arc', 'frame', 'spiral', 'flower', 'sunburst', 'pile', 'bubble', 'diamond', 'cross', 'hex', 'striped', 'star', 'heart', 'bagua'], other: ['tower', 'bomb-L', 'bomb-M', 'bomb-S', 'haz'] };
 /** Vai trò support thứ k (bỏ qua dòng đã làm goal); không có thì filler. */
 const supRole = k => { const r = (S.brief?.sup || []).map((o, i) => o.goal ? null : 'S' + (i + 1)).filter(Boolean); return r[k] || r[0] || 'F' };
 /** Số object cho từng pattern đơn để hình ra đẹp nhất (đủ cạnh / đủ vòng, không hở không dính): đã soát bằng mắt ở size 2–3. */
-export const BESTN = { ring: 12, dring: 20, conc: 19, grid: 16, rows: 12, diag: 16, tri: 15, arc: 9, frame: 16, spiral: 16, flower: 20, sunburst: 24, pile: 19, bubble: 18, diamond: 16, cross: 13, hex: 19, striped: 15, star: 25, heart: 16 };
+export const BESTN = { ring: 12, dring: 20, conc: 19, grid: 16, rows: 12, diag: 16, tri: 15, arc: 9, frame: 16, spiral: 16, flower: 20, sunburst: 24, pile: 19, bubble: 18, diamond: 16, cross: 13, hex: 19, striped: 15, star: 25, heart: 16, bagua: 1 };
 const roleT = r => { const B = S.brief; if (!B || !r) return 0; const o = r[0] === 'G' ? B.goals[+r.slice(1) - 1] : r[0] === 'S' ? B.sup[+r.slice(1) - 1] : null; return o?.size || 0; };
 /** Dời cụm mới (giữ hình) tới chỗ trống gần điểm thả nhất để không dính vào cụm có sẵn: thử các vòng quanh điểm thả, bước 1 m, tới 24 m. */
 export function placeFree(cl) {
@@ -83,6 +83,6 @@ export function addItem(v, x, z) {
   else if (v === 'tower') c = { ...base, kind: 'unit', pat: 'tower', n: 3, tier: 2, role: supRole(1), name: 'Tower ×3' };
   else if (v === 'haz') c = { ...base, kind: 'haz', pat: 'haz', n: 1, tier: 1, role: 'H', name: 'Hazard' };
   else { const role = supRole(0); const t = roleT(role) || 2; c = { ...base, kind: 'unit', pat: v, n: BESTN[v] || Math.max(MINN[v] || 6, 12), tier: t, role, name: PN[v] }; }
-  if (c.kind === 'unit') placeFree([c]);
+  if (c.kind === 'unit') { c.n = slotsOf(c).length; placeFree([c]); }
   c.ax = c.cx; c.az = c.cz; L.clumps.push(c); S.sel = new Set([c.id]); reeval(true)
 }

@@ -6,7 +6,7 @@ import { reeval } from '../app/generate.js';
 import { pushUndo } from '../app/history.js';
 import { GCOL, PN } from '../core/constants.js';
 import { esc } from '../core/dom.js';
-import { TAU, clamp, hyp } from '../core/math.js';
+import { PI, TAU, clamp, hyp } from '../core/math.js';
 import { FP, R, S } from '../core/state.js';
 import { num } from '../data/brief-parse.js';
 import { fillerId } from '../data/catalog.js';
@@ -63,7 +63,7 @@ export function layersHTML(c) {
       </div>${l.mix && l.mix.length > 1 ? `<div class="lymix" data-tip="Lớp này có nhiều loại object (nét vẽ nhiều mục / xen kẽ / sửa từng object). Đổi object hay vai trò ở trên sẽ đặt chung cho cả lớp.">${l.mix.slice(0, 5).map(([k, n]) => { const id = /^[GSF]\d*$/.test(k) ? (k === 'F' ? 'filler' : roleObj(k)?.id || k) : k; const r = /^[GS]\d+$/.test(k) ? k : (/^[GSF]\d*$/.test(k) ? 'F' : 'riêng'); return `<span class="chip" style="background:${chipCol(r === 'riêng' ? 'S' : r, 1)}"></span>${esc(r)} · ${esc(id)} ×${n}`; }).join(' &nbsp; ')}</div>` : ''}</div>`;
   }).join('');
   return `<h3 class="sec">Các lớp <span class="mu sm">trong → ngoài</span></h3>${rows}
-    <div class="row" style="margin-top:6px;align-items:center"><label class="sm" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)" data-tip="Hình của lớp sẽ thêm. Chữ nhật: ôm sát cụm hiện tại. Tool nhớ lựa chọn.">Hình<select id="layShape">${[['ring', 'Tròn'], ['rect', 'Chữ nhật'], ['square', 'Vuông'], ['diamond', 'Thoi']].map(([k, l]) => `<option value="${k}" ${store.get('layShape', 'ring') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><button data-la="in" data-tip="Thêm một lớp vào trong cùng (nếu còn chỗ).">+ Lớp trong</button><button data-la="out" data-tip="Thêm một lớp bao ngoài cùng, cùng object với lớp ngoài cùng hiện tại.">+ Lớp ngoài</button></div>`;
+    <div class="row" style="margin-top:6px;align-items:center"><label class="sm" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)" data-tip="Hình của lớp sẽ thêm. Chữ nhật: ôm sát cụm hiện tại. Tool nhớ lựa chọn.">Hình<select id="layShape">${[['ring', 'Tròn'], ['rect', 'Chữ nhật'], ['square', 'Vuông'], ['diamond', 'Thoi'], ['tri', 'Tam giác']].map(([k, l]) => `<option value="${k}" ${store.get('layShape', 'ring') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><button data-la="in" data-tip="Thêm một lớp vào trong cùng (nếu còn chỗ).">+ Lớp trong</button><button data-la="out" data-tip="Thêm một lớp bao ngoài cùng, cùng object với lớp ngoài cùng hiện tại.">+ Lớp ngoài</button></div>`;
 }
 
 /* ---------- thao tác ---------- */
@@ -120,6 +120,8 @@ function addLayer(c, where) {
   if (where === 'out') {
     if (shape === 'rect' || shape === 'square') { let hx = Math.max(...pts.map(q => Math.abs(q[0]) + q[2])) + g, hz = Math.max(...pts.map(q => Math.abs(q[1]) + q[2])) + g; if (shape === 'square') hx = hz = Math.max(hx, hz);
       geo = { pat: 'frameR', hx: +hx.toFixed(2), hz: +hz.toFixed(2), n: Math.max(8, Math.round(4 * (hx + hz) / p)) }; }
+    else if (shape === 'tri') { const N = [[0, -1], [Math.cos(PI / 6), Math.sin(PI / 6)], [-Math.cos(PI / 6), Math.sin(PI / 6)]];   // pháp tuyến 3 cạnh (đỉnh hướng lên)
+      const ri = Math.max(...pts.flatMap(q => N.map(([a, b]) => q[0] * a + q[1] * b + q[2]))) + g; const R = 2 * ri; geo = { pat: 'triR', r: +R.toFixed(2), n: Math.max(6, Math.round(3 * Math.sqrt(3) * R / p)) }; }
     else if (shape === 'diamond') { const D = Math.max(...pts.map(q => Math.abs(q[0]) + Math.abs(q[1]) + q[2] * Math.SQRT2)) + g * Math.SQRT2; geo = { pat: 'diamondR', r: +D.toFixed(2), n: Math.max(8, Math.round(4 * D * Math.SQRT2 / p)) }; }
     else { const r = Math.max(...mem.map(m => hyp(m.cx - cx, m.cz - cz) + radOf(m))) + p / 2 + FP(t) / 2; geo = { pat: 'ringR', r: +r.toFixed(2), n: Math.max(6, Math.round(TAU * r / p)) }; }
   } else {
@@ -128,6 +130,7 @@ function addLayer(c, where) {
     const r = free - FP(t) / 2 - .1;
     if (r < p * .6) geo = { pat: 'ringR', r: 0, n: 1 };
     else if (shape === 'rect' || shape === 'square') { const h = r / Math.SQRT2; geo = { pat: 'frameR', hx: +h.toFixed(2), hz: +h.toFixed(2), n: Math.max(4, Math.round(8 * h / p)) }; }
+    else if (shape === 'tri') geo = { pat: 'triR', r: +r.toFixed(2), n: Math.max(3, Math.round(3 * Math.sqrt(3) * r / p)) };
     else if (shape === 'diamond') geo = { pat: 'diamondR', r: +r.toFixed(2), n: Math.max(4, Math.round(4 * r * Math.SQRT2 / p)) };
     else geo = { pat: 'ringR', r: +r.toFixed(2), n: Math.max(3, Math.floor(TAU * r / p)) };
   }
