@@ -291,3 +291,7 @@ Nguyên nhân và cách sửa:
 - Lỗi: ô Chuỗi mặc định là "1,2" nên chọn 3–4 object thì chỉ 2 mục đầu được vẽ; lưới Bàn cờ cũng cứng 2 mục.
 - Sửa: Chuỗi để trống = lần lượt mọi mục (gợi ý "1,2,3…" theo số mục hiện có); giá trị cũ "1,2" khi có hơn 2 mục cũng hiểu là mọi mục. Vẫn nhập được chuỗi riêng (vd 1,1,2,3). Lưới Bàn cờ lặp n mục theo đường chéo (2 mục vẫn là bàn cờ như cũ). Áp cho mọi công cụ vẽ (đã thử lưới vuông / bàn cờ / so le, đường, vòng, vuông với 3–4 mục).
 - Files: `js/ui/draw-mode.js`, `js/draw/tools.js`.
+
+## 2026-12-08 (42) — Chọn hình khi thêm lớp trong / ngoài
+- Cạnh nút "+ Lớp trong / + Lớp ngoài" có ô **Hình**: Tròn (như cũ), Chữ nhật (ôm sát cụm hiện tại), Vuông, Thoi. Lớp ngoài bao quanh mọi object của cụm cách một bước; lớp trong lấy khoảng trống còn lại ở tâm. Tool nhớ lựa chọn. Vòng mở màn vẫn chỉ thêm vòng tròn.
+- Files: `js/ui/layers.js`.

@@ -15,6 +15,7 @@ import { newId } from './actions.js';
 import { supCol } from './draw.js';
 import { objPicker } from './picker.js';
 import { toast } from './toast.js';
+import { store } from '../core/store.js';
 import { setClumpPat } from './edit-object.js';
 
 const PITCH = 1.05;
@@ -62,7 +63,7 @@ export function layersHTML(c) {
       </div>${l.mix && l.mix.length > 1 ? `<div class="lymix" data-tip="Lớp này có nhiều loại object (nét vẽ nhiều mục / xen kẽ / sửa từng object). Đổi object hay vai trò ở trên sẽ đặt chung cho cả lớp.">${l.mix.slice(0, 5).map(([k, n]) => { const id = /^[GSF]\d*$/.test(k) ? (k === 'F' ? 'filler' : roleObj(k)?.id || k) : k; const r = /^[GS]\d+$/.test(k) ? k : (/^[GSF]\d*$/.test(k) ? 'F' : 'riêng'); return `<span class="chip" style="background:${chipCol(r === 'riêng' ? 'S' : r, 1)}"></span>${esc(r)} · ${esc(id)} ×${n}`; }).join(' &nbsp; ')}</div>` : ''}</div>`;
   }).join('');
   return `<h3 class="sec">Các lớp <span class="mu sm">trong → ngoài</span></h3>${rows}
-    <div class="row" style="margin-top:6px"><button data-la="in" data-tip="Thêm một lớp vào trong cùng (nếu còn chỗ).">+ Lớp trong</button><button data-la="out" data-tip="Thêm một lớp bao ngoài cùng, cùng object với lớp ngoài cùng hiện tại.">+ Lớp ngoài</button></div>`;
+    <div class="row" style="margin-top:6px;align-items:center"><label class="sm" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)" data-tip="Hình của lớp sẽ thêm. Chữ nhật: ôm sát cụm hiện tại. Tool nhớ lựa chọn.">Hình<select id="layShape">${[['ring', 'Tròn'], ['rect', 'Chữ nhật'], ['square', 'Vuông'], ['diamond', 'Thoi']].map(([k, l]) => `<option value="${k}" ${store.get('layShape', 'ring') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><button data-la="in" data-tip="Thêm một lớp vào trong cùng (nếu còn chỗ).">+ Lớp trong</button><button data-la="out" data-tip="Thêm một lớp bao ngoài cùng, cùng object với lớp ngoài cùng hiện tại.">+ Lớp ngoài</button></div>`;
 }
 
 /* ---------- thao tác ---------- */
@@ -112,15 +113,26 @@ function addLayer(c, where) {
   if (uid == null || uid < 0) { uid = Math.max(0, ...L.clumps.map(o => o.uid | 0)) + 1; c.uid = uid; }
   const mem = ls.map(l => l.c); const cx = mem.reduce((a, m) => a + m.cx, 0) / mem.length, cz = mem.reduce((a, m) => a + m.cz, 0) / mem.length;
   const ref = where === 'out' ? ls[ls.length - 1] : ls[0]; const t = ref.t; const p = FP(t) * PITCH;
-  let r, n;
-  if (where === 'out') { r = Math.max(...mem.map(m => hyp(m.cx - cx, m.cz - cz) + radOf(m))) + p / 2 + FP(t) / 2; n = Math.max(6, Math.round(TAU * r / p)); }
-  else {
+  // Hình lớp mới: tròn / chữ nhật ôm cụm / vuông / thoi (chọn ở ô "Hình" cạnh nút).
+  const shape = store.get('layShape', 'ring'); const g = FP(t) / 2 + p / 2;
+  const pts = mem.flatMap(m => slotsOf(m).map(s => [s.x - cx, s.z - cz, FP(s.t) / 2]));
+  let geo;
+  if (where === 'out') {
+    if (shape === 'rect' || shape === 'square') { let hx = Math.max(...pts.map(q => Math.abs(q[0]) + q[2])) + g, hz = Math.max(...pts.map(q => Math.abs(q[1]) + q[2])) + g; if (shape === 'square') hx = hz = Math.max(hx, hz);
+      geo = { pat: 'frameR', hx: +hx.toFixed(2), hz: +hz.toFixed(2), n: Math.max(8, Math.round(4 * (hx + hz) / p)) }; }
+    else if (shape === 'diamond') { const D = Math.max(...pts.map(q => Math.abs(q[0]) + Math.abs(q[1]) + q[2] * Math.SQRT2)) + g * Math.SQRT2; geo = { pat: 'diamondR', r: +D.toFixed(2), n: Math.max(8, Math.round(4 * D * Math.SQRT2 / p)) }; }
+    else { const r = Math.max(...mem.map(m => hyp(m.cx - cx, m.cz - cz) + radOf(m))) + p / 2 + FP(t) / 2; geo = { pat: 'ringR', r: +r.toFixed(2), n: Math.max(6, Math.round(TAU * r / p)) }; }
+  } else {
     const free = ls[0].d - FP(ls[0].t) / 2;                          // khoảng trống từ tâm tới lớp trong cùng
     if (free < FP(t) * .55) { toast('Không còn chỗ bên trong. Giảm số object hoặc giãn lớp trong cùng trước.'); return false; }
-    r = free - FP(t) / 2 - .1; n = r < p * .6 ? 1 : Math.max(3, Math.floor(TAU * r / p)); if (n === 1) r = 0;
+    const r = free - FP(t) / 2 - .1;
+    if (r < p * .6) geo = { pat: 'ringR', r: 0, n: 1 };
+    else if (shape === 'rect' || shape === 'square') { const h = r / Math.SQRT2; geo = { pat: 'frameR', hx: +h.toFixed(2), hz: +h.toFixed(2), n: Math.max(4, Math.round(8 * h / p)) }; }
+    else if (shape === 'diamond') geo = { pat: 'diamondR', r: +r.toFixed(2), n: Math.max(4, Math.round(4 * r * Math.SQRT2 / p)) };
+    else geo = { pat: 'ringR', r: +r.toFixed(2), n: Math.max(3, Math.floor(TAU * r / p)) };
   }
   const nc = {
-    id: newId(), uid, kind: 'unit', utype: c.utype || 'added', pat: 'ringR', r: +r.toFixed(2), n, tier: t, role: ref.role, ...(ref.id ? { objId: ref.id } : {}),
+    id: newId(), uid, kind: 'unit', utype: c.utype || 'added', ...geo, tier: t, role: ref.role, ...(ref.id ? { objId: ref.id } : {}),
     cx: +cx.toFixed(2), cz: +cz.toFixed(2), ax: cx, az: cz, rot: 0, ops: [], kp: PITCH, sd: newId(), locked: false, did: c.did || 0, name: 'Lớp ' + (where === 'out' ? 'ngoài' : 'trong')
   };
   L.clumps.push(nc); S.focusId = nc.id; S.sel.add(nc.id); return true;
@@ -152,5 +164,6 @@ export function bindLayers(el, c) {
   });
   el.querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { const l = at(b); const j = ls.indexOf(l) + +b.dataset.lm; if (!ls[j]) return; pushUndo(); swap(l, ls[j]); done(); });
   el.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => { pushUndo(); if (!delLayer(at(b))) { S.undo.pop(); return; } done(); });
+  { const sh = el.querySelector('#layShape'); if (sh) sh.onchange = () => store.set('layShape', sh.value); }
   el.querySelectorAll('[data-la]').forEach(b => b.onclick = () => { pushUndo(); if (!addLayer(c, b.dataset.la)) { S.undo.pop(); return; } done(); });
 }
