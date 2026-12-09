@@ -21,6 +21,26 @@ import { toast } from './toast.js';
 import { openCtxMenu } from './ctx-menu.js';
 
 export let drag = null, box = null, spaceDown = false;
+/* Phím công cụ kiểu Unity: giữ Q = Hand (kéo chuột trái để pan), giữ W = Move (kéo chuột trái ở đâu cũng dời vùng chọn). Nhấn nhả Q nhanh không kéo = xoay như cũ. */
+export let qDown = false, qUsed = false, wDown = false;
+function rotKey(k, e) {
+  const q = k.toLowerCase() === 'q';
+  if (S.obj || e.shiftKey) { const d = (q ? -1 : 1) * (S.obj && e.shiftKey ? 90 : 15); if (S.obj) yawObjs({ d }); else if (S.sel.size) { pushUndo(); yawClumps(S.L.clumps.filter(c => S.sel.has(c.id) && !c.locked), { d }); reeval(true) } return }
+  const big = S.L && ['city', 'frame', 'avenue'].includes(S.L.tpl); act('rot', q ? (big ? 45 : 15) : (big ? -45 : -15));
+}
+/** Giữ W + kéo chuột trái: bấm vào cụm / object chưa chọn thì chọn nó, rồi dời toàn bộ vùng chọn (bấm vào chỗ trống cũng kéo được). */
+function wGrab(e, x, z) {
+  if (S.obj) {
+    const h = hitSlot(x, z);
+    if (h && !objHas(h.c.id, h.i) && !objPick(h.c, h.i, e.shiftKey ? 'add' : 'set')) { toast('Cụm đang khoá. Mở khoá (L) trước khi sửa từng object.'); return true }
+    if (!objList().length) return false;
+    drag = { mode: 'obj', x, z, moved: false }; renderInsp(); draw(); return true;
+  }
+  const c = hit(x, z);
+  if (c && !S.sel.has(c.id)) { const grp = c.uid != null && c.uid >= 0 ? S.L.clumps.filter(o => o.uid === c.uid).map(o => o.id) : [c.id]; if (e.shiftKey) grp.forEach(i => S.sel.add(i)); else S.sel = new Set(grp); S.focusId = c.id }
+  if (!S.sel.size) return false;
+  drag = { mode: 'move', x, z, moved: false }; renderInsp(); draw(); return true;
+}
 export const s2w = (sx, sy) => { const r = cv.getBoundingClientRect(); return [(sx - r.left - r.width / 2) / S.view.sc + S.view.x, -(sy - r.top - r.height / 2) / S.view.sc + S.view.z] };
 export function hit(x, z) {
   const L = S.L; if (!L) return null; let best = null, bd = 1e9;
@@ -99,7 +119,9 @@ export function init() {
   cv.addEventListener('pointerleave', () => slotTip(null));
   cv.addEventListener('pointerdown', e => {
     if (!S.L) return; cv.setPointerCapture(e.pointerId); closeMenu(); const [x, z] = s2w(e.clientX, e.clientY);
-    const pan = e.button === 1 || e.button === 2 || spaceDown;
+    const pan = e.button === 1 || e.button === 2 || spaceDown || (qDown && e.button === 0);
+    if (qDown) qUsed = true;
+    if (wDown && !pan && !S.drawH && e.button === 0 && wGrab(e, x, z)) return;
     rc = e.button === 2 ? [e.clientX, e.clientY, x, z] : null;
     if (S.drawH && !pan) { S.drawH.down(e, x, z); return }
     { const ho = !pan && S.obj && hitObjRot(e); if (ho) { pushUndo(); drag = { mode: 'objRot', cx: ho.cx, cz: ho.cz, a0: Math.atan2(z - ho.cz, x - ho.cx), deg: 0, base: objList().map(o => [o.c, o.i, o.c.sya?.[o.i] || 0]) }; draw(); return } }
@@ -128,7 +150,7 @@ export function init() {
     const rem = e.metaKey || e.ctrlKey; if (!e.shiftKey && !rem) S.sel.clear(); const r = cv.getBoundingClientRect(); drag = { mode: 'box', rem, bx: e.clientX - r.left, by: e.clientY - r.top }; box = [drag.bx, drag.by, drag.bx, drag.by]; renderInsp(); draw()
   });
   cv.addEventListener('pointermove', e => {
-    const [x, z] = s2w(e.clientX, e.clientY); S.mouse = [x, z]; if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.move(e, x, z); return } if (!drag) { slotTip(e, x, z); cv.style.cursor = (() => { const he = hitEdge(e); return he ? (he.side === 'L' || he.side === 'R' ? 'ew-resize' : 'ns-resize') : '' })() || (hitObjRot(e) || hitRot(e) ? 'grab' : hitHandle(e) ? 'nesw-resize' : (S.placing ? 'crosshair' : '')); return }
+    const [x, z] = s2w(e.clientX, e.clientY); S.mouse = [x, z]; if (S.drawH && !(drag && drag.mode === 'pan')) { S.drawH.move(e, x, z); return } if (!drag) { slotTip(e, x, z); if (qDown || wDown) { cv.style.cursor = qDown ? 'grab' : 'move'; return } cv.style.cursor = (() => { const he = hitEdge(e); return he ? (he.side === 'L' || he.side === 'R' ? 'ew-resize' : 'ns-resize') : '' })() || (hitObjRot(e) || hitRot(e) ? 'grab' : hitHandle(e) ? 'nesw-resize' : (S.placing ? 'crosshair' : '')); return }
     if (drag.mode === 'edgeH') { const b = drag.b, n = { ...b }, m = .8;
       if (drag.side === 'L') n.x0 = Math.min(x, b.x1 - m); else if (drag.side === 'R') n.x1 = Math.max(x, b.x0 + m); else if (drag.side === 'T') n.z1 = Math.max(z, b.z0 + m); else n.z0 = Math.min(z, b.z1 - m);
       drag.nb = n; draw(); return }
@@ -141,7 +163,7 @@ export function init() {
       const c = objC(); if (!c) return; let dx = x - drag.x, dz = z - drag.z; if (!e.altKey) { dx = Math.round(dx / .25) * .25; dz = Math.round(dz / .25) * .25 } if (!dx && !dz) return; if (!drag.moved) { pushUndo(); drag.moved = true }
       for (const o of objList()) { const r = -rad(o.c.rot || 0), ca = Math.cos(r), sa = Math.sin(r); const p = o.c.pts[o.i]; p[0] = +(p[0] + dx * ca - dz * sa).toFixed(3); p[1] = +(p[1] + dx * sa + dz * ca).toFixed(3); o.c.ver++; } drag.x += dx; drag.z += dz; draw(); return
     }
-    if (drag.mode === 'pan') { S.view.x = drag.vx - (e.clientX - drag.sx) / S.view.sc; S.view.z = drag.vz + (e.clientY - drag.sy) / S.view.sc; draw(); return }
+    if (drag.mode === 'pan') { if (qDown) cv.style.cursor = 'grabbing'; S.view.x = drag.vx - (e.clientX - drag.sx) / S.view.sc; S.view.z = drag.vz + (e.clientY - drag.sy) / S.view.sc; draw(); return }
     if (drag.mode === 'box' || drag.mode === 'objbox') { const r = cv.getBoundingClientRect(); box = [drag.bx, drag.by, e.clientX - r.left, e.clientY - r.top]; draw(); return }
     let dx = x - drag.x, dz = z - drag.z; if (!e.altKey) { dx = Math.round(dx / .5) * .5; dz = Math.round(dz / .5) * .5 } if (!dx && !dz) return;
     if (!drag.moved) { pushUndo(); drag.moved = true }
@@ -182,6 +204,8 @@ export function init() {
   addEventListener('keydown', e => {
     if (S.drawH) { const tg = e.target.tagName; if (tg !== 'INPUT' && tg !== 'TEXTAREA' && tg !== 'SELECT' && S.drawH.key(e)) { e.preventDefault(); return } } if (e.key === 'Escape') { closeMenu(); closePicker(); $('#modal').hidden = true; if (S.placing) { S.placing = null; cv.style.cursor = '' } if (S.obj) { objClear(); renderInsp(); draw() } return } const tg = e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return; const k = e.key; const mod = e.ctrlKey || e.metaKey;
     if (k === ' ') { spaceDown = true; return }
+    if (!mod && (k === 'q' || k === 'Q')) { e.preventDefault(); if (!qDown) { qDown = true; qUsed = false; if (!drag) cv.style.cursor = 'grab' } return }
+    if (!mod && (k === 'w' || k === 'W')) { e.preventDefault(); if (!wDown) { wDown = true; if (!drag) cv.style.cursor = 'move' } return }
     if (mod && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return }
     if (mod && k.toLowerCase() === 'd') { e.preventDefault(); act('dup'); return }
     if (mod && k.toLowerCase() === 'c') { e.preventDefault(); copySel(); return }
@@ -192,13 +216,16 @@ export function init() {
     if (k === 'Escape') { closeMenu(); $('#modal').hidden = true; return }
     if (k === 'g' || k === 'G') { genSoon(); return }
     if ('ZDUTK'.includes(k.toUpperCase()) && k.length === 1 && !['q', 'e', 'l', 'p', 'r', 'v'].includes(k.toLowerCase())) { const L = k.toUpperCase(); if (L in S.lay) { S.lay[L] ^= 1; renderRight(); draw(); return } }
-    if ((k === 'q' || k === 'Q' || k === 'e' || k === 'E') && (S.obj || e.shiftKey)) { const d = (k.toLowerCase() === 'q' ? -1 : 1) * (S.obj && e.shiftKey ? 90 : 15); if (S.obj) yawObjs({ d }); else if (S.sel.size) { pushUndo(); yawClumps(S.L.clumps.filter(c => S.sel.has(c.id) && !c.locked), { d }); reeval(true) } return }
-    if (k === 'q' || k === 'Q') act('rot', S.L && ['city', 'frame', 'avenue'].includes(S.L.tpl) ? 45 : 15);
-    else if (k === 'e' || k === 'E') act('rot', S.L && ['city', 'frame', 'avenue'].includes(S.L.tpl) ? -45 : -15);
+    if (k === 'e' || k === 'E') rotKey(k, e);
     else if (k === '[') act('scale', 1 / 1.08); else if (k === ']') act('scale', 1.08);
     else if (k === 'l' || k === 'L') act('lock'); else if ((k === 'Delete' || k === 'Backspace') && S.obj) objDelete(); else if (k === 'Delete' || k === 'Backspace') act('del');
     else if ('pPrRvV'.includes(k)) openMenu(k.toUpperCase());
     else if (k === '3') toast('Preview 3D thuộc tab ② Fill Objects (chưa build).');
   });
-  addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false });
+  addEventListener('keyup', e => {
+    const k = (e.key || '').toLowerCase(); if (e.key === ' ') spaceDown = false;
+    if (k === 'q' && qDown) { qDown = false; if (!drag) cv.style.cursor = wDown ? 'move' : ''; if (!qUsed && S.L) rotKey('q', e) }
+    if (k === 'w' && wDown) { wDown = false; if (!drag) cv.style.cursor = qDown ? 'grab' : '' }
+  });
+  addEventListener('blur', () => { spaceDown = false; qDown = false; wDown = false; cv.style.cursor = '' });
 }

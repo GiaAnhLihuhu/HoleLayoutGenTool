@@ -27,7 +27,7 @@ const HINT = {
   brush: 'Giữ chuột và vẽ tự do: object nối nhau dọc theo nét bút (như Đường nhưng vẽ tay). Thả chuột là xong một nét.',
   erase: 'Giữ chuột và quét qua các object để xoá.',
 };
-const DEF = { stack: 1, jitter: 0, seed: 1, kp: 1.05, avoid: true, closed: false, curved: false, rows: 1, sides: 0, arc: 360, rings: 1, rot: 0, kind: 'square', radius: 3, density: 50, mode: 'mix', seq: '' };
+const DEF = { stack: 1, jitter: 0, seed: 1, kp: 1.05, avoid: false, closed: false, curved: false, rows: 1, sides: 0, arc: 360, rings: 1, rot: 0, kind: 'square', radius: 3, density: 50, mode: 'seq', seq: '' };
 
 /* ---------- mục brush ---------- */
 const roleObj = r => r[0] === 'G' ? S.brief.goals[+r.slice(1) - 1] : r[0] === 'S' ? S.brief.sup[+r.slice(1) - 1] : null;

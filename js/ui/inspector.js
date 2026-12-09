@@ -4,7 +4,7 @@ import { pushUndo } from '../app/history.js';
 import { toast } from './toast.js';
 import { OPENS, OPS, OPTIP, PN } from '../core/constants.js';
 import { $, esc } from '../core/dom.js';
-import { TAU, clamp } from '../core/math.js';
+import { TAU, clamp, hyp } from '../core/math.js';
 import { FP, S } from '../core/state.js';
 import { num } from '../data/brief-parse.js';
 import { comboName } from '../gen/combo-name.js';
@@ -16,7 +16,9 @@ import { bindYaw, setClumpRole, stackByType, stackTypes, objC, objClear, objDele
 import { fillThumbs, objPicker } from './picker.js';
 import { setOp } from './ops.js';
 import { bindLayers, layersHTML } from './layers.js';
-import { renderDrawPanel, startDraw } from './draw-mode.js';
+import { regenDrawn, renderDrawPanel, startDraw } from './draw-mode.js';
+import { customize } from './edit-object.js';
+import { MIN_DEPTH, dimsOf, needAlong } from '../sim/overlap.js';
 
 export function renderInsp() {
   if (S.draw) { renderDrawPanel(); return }
@@ -28,7 +30,8 @@ export function renderInsp() {
     el.innerHTML = `<p>${selU.size} cụm đang chọn. Shift + bấm để thêm, Ctrl/Cmd + bấm để bỏ bớt.</p>
       <div class="row"><button data-a="merge" data-tip="Gộp các cụm đang chọn thành một cụm (Ctrl/Cmd+G).">Gộp cụm</button><button data-g="0.9" data-tip="Thu nhỏ 10%, bớt object (phím -).">− Thu nhỏ</button><button data-g="1.1" data-tip="Phóng to 10%, thêm object (phím =).">+ Phóng to</button></div>
       <div class="row" style="margin-top:6px"><button data-a="lock">Khoá (L)</button><button data-a="dup">Nhân bản</button><button data-a="del">Xoá</button><button data-a="copy">Copy</button></div>
-      ${yawRow(null, 'Xoay hướng mọi object trong các cụm đang chọn, vị trí giữ nguyên (Shift+Q / Shift+E).', 'u')}`;
+      ${yawRow(null, 'Xoay hướng mọi object trong các cụm đang chọn, vị trí giữ nguyên (Shift+Q / Shift+E).', 'u')}${avH(selC())}`;
+    bindAv(el);
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
     bindYaw(el, v => { pushUndo(); yawClumps(selC().filter(k => !k.locked), v); reeval(true) }, 'u');
     el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => act('grow', +b.dataset.g));
@@ -65,6 +68,7 @@ export function renderInsp() {
   <div class="row" style="margin-top:8px"><button data-a="lock">${c.locked ? 'Mở khoá' : 'Khoá'} (L)</button>${isOpen ? '' : '<button data-a="dup">Nhân bản</button><button data-a="del">Xoá</button>'}${fixed || isOpen ? '' : '<button data-a="rr" data-tip="Đổi sang combo khác, giữ số lượng từng vai trò của unit.">Sinh lại cụm</button>'}<button data-a="copy" data-tip="Copy cụm (Ctrl/Cmd+C), rồi di chuột tới chỗ cần và Ctrl/Cmd+V.">Copy</button>${fixed || isOpen ? '' : `<button id="reDraw" data-tip="Vào chế độ vẽ để vẽ lại lớp này (giữ object). Cụm vẽ tay thì hiện lại các điểm điều khiển để kéo chỉnh.">Vẽ lại</button>`}</div>
   <div class="row" style="margin-top:6px"><button data-g="0.9" data-tip="Thu nhỏ cả cụm 10%, bớt object (phím -).">− Thu nhỏ</button><button data-g="1.1" data-tip="Phóng to cả cụm 10%, thêm object, khoảng cách giữ nguyên (phím =).">+ Phóng to</button></div>
   ${fixed ? '' : yawRow(selC().length === 1 ? yawOf(c, 0) : null, 'Xoay hướng mọi object trong cụm, vị trí giữ nguyên (Shift+Q / Shift+E). Q / E thì xoay cả cụm, object quay theo.', 'u')}
+  ${fixed || isOpen ? '' : avH(selC())}
   <p class="note">Q / E xoay cả cụm (object quay theo) · Shift+Q / E chỉ xoay hướng object · − / = thu nhỏ / phóng to · kéo để di chuyển.</p>`;
   const detail = fixed || isOpen ? '' : `<h3 class="sec">Chi tiết lớp đang chọn <span class="mu sm">${esc(PN[c.pat] || c.pat)} · ${c.role}</span></h3>
    ${c.custom && !c.draw ? `<p class="note" style="color:#c25e00;margin:0 0 6px">Lớp này đã sửa tay từng object. Sinh lại cụm sẽ mất các chỉnh sửa. <button id="unC" style="min-height:28px;padding:2px 8px;font-size:12px" data-tip="Bỏ mọi chỉnh sửa từng object, về lại hình như lúc gen.">Huỷ sửa tay</button></p>` : ''}
@@ -76,6 +80,7 @@ export function renderInsp() {
     <div class="stk">${stT.map(o => `<label data-tip="${esc(o.id)} · ${o.n} điểm"><span class="th" data-img="${(() => { const k = S.byId.get(o.id); return k && k.ic >= 0 ? k.ic + ':' + k.ip : ''; })()}"></span><span class="nm">${esc(o.id)} <span class="mu">×${o.n}</span></span><input data-stk="${esc(o.id)}" type="number" min="1" max="8" value="${o.lv}" aria-label="Số tầng ${esc(o.id)}"></label>`).join('')}</div>` : '';
   el.innerHTML = objH + whole + (fixed ? '' : layersHTML(c)) + stackH + detail + `<p class="note">Bấm đúp vào một object trên map để sửa riêng object đó.</p>`;
   if (!fixed) bindLayers(el, c);
+  bindAv(el);
   el.querySelectorAll('[data-stk]').forEach(i => i.onchange = () => { const m = Math.max(1, Math.min(8, num(i.value) | 0)); pushUndo(); const k = stackByType(selC(), i.dataset.stk, m); toast(`${i.dataset.stk}: ${k} điểm → ${m} tầng`); reeval(true) });
   if ($('#reDraw')) $('#reDraw').onclick = () => startDraw({ editing: c.id });
   fillThumbs(el);
@@ -104,6 +109,53 @@ export function renderInsp() {
   el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
   el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => act('grow', +b.dataset.g));
   bindYaw(el, v => { pushUndo(); yawClumps(selC().filter(k => !k.locked), v); reeval(true) }, 'u');
+}
+/* ---------- Tránh đè cho cụm có sẵn (như chức năng vẽ) ----------
+ * Có: bỏ object của cụm đè lên object cụm khác, lưu lại ở c.avoidRm. Không: trả lại. Cụm vẽ tay thì đổi draw.p.avoid rồi vẽ lại nét.
+ * Bấm Có lần nữa (vd sau khi dời cụm) = trả lại rồi kiểm tra đè từ đầu. */
+const AVF = ['pts', 'sr', 'st', 'sl', 'sid', 'sya'];
+const avOk = c => !c.locked && !['bomb', 'haz', 'open', 'tower', 'path'].includes(c.kind);
+const avOn = c => c.draw ? !!c.draw.p?.avoid : !!c.avoid;
+function avH(cs) {
+  cs = cs.filter(avOk); if (!cs.length) return '';
+  const n = cs.filter(avOn).length; const st = n === cs.length ? 'on' : n ? 'mix' : 'off';
+  return `<div class="row avRow" style="margin-top:6px;align-items:center" data-tip="Có: bỏ các object của cụm đang đè lên object cụm khác (giống Tránh đè khi vẽ). Không: trả lại các object đã bỏ. Sau khi dời cụm, bấm Có lần nữa để kiểm tra lại."><span class="sm" style="color:var(--ink)">Tránh đè</span><button data-av="1" class="${st === 'on' ? 'on' : ''}">Có</button><button data-av="0" class="${st === 'off' ? 'on' : ''}">Không</button>${st === 'mix' ? '<span class="mu sm">· mỗi cụm một kiểu</span>' : ''}</div>`;
+}
+const bindAv = el => el.querySelectorAll('[data-av]').forEach(b => b.onclick = () => setAvoid(selC(), b.dataset.av === '1'));
+function avRestore(c) {
+  const R = c.avoidRm || [];
+  if (R.length && c.pts) R.forEach(o => AVF.forEach(k => { if (c[k]) c[k].push(k === 'pts' ? o.pts.slice() : o[k] ?? (k === 'sl' || k === 'sya' ? 0 : null)) }));
+  delete c.avoid; delete c.avoidRm; if (c.pts) c.n = c.pts.length; c.ver = (c.ver || 0) + 1; c._k = null; return R.length;
+}
+export function setAvoid(cs, on) {
+  const all = cs; cs = cs.filter(avOk); if (!cs.length) { if (all.length) toast('Cụm đang khoá hoặc không áp dụng được (bomb, vòng mở màn, tower).'); return }
+  pushUndo(); let rm = 0, back = 0, full = 0;
+  for (const c of cs) {
+    if (c.draw) {
+      const n0 = slotsOf(c).length, old = c.draw.p.avoid; c.draw.p.avoid = on;
+      if (!regenDrawn(c)) { c.draw.p.avoid = old; regenDrawn(c); full++; continue }
+      const d = slotsOf(c).length - n0; if (d < 0) rm -= d; else back += d; continue;
+    }
+    if (c.avoid) back += avRestore(c);
+    if (!on) continue;
+    // Kiểm tra đè theo kích thước thật (elip collider + hướng), cùng chuẩn với "Gỡ đè" và file Unity; lấn < MIN_DEPTH coi như vừa chạm
+    const toO = s => { const id = s.oid || roleItem(s.r, s.t); const [sx, sz] = id ? dimsOf(id) : [FP(s.t), FP(s.t)]; return { x: s.x, z: s.z, sx, sz, ya: s.ya || 0, l: s.l || 0, i: s.i }; };
+    const ss = slotsOf(c).map(toO); const ex = [];
+    for (const o of S.L.clumps) { if (o === c || o.kind === 'bomb' || o.kind === 'haz') continue; for (const s of slotsOf(o)) ex.push(toO(s)) }
+    const hitO = (s, o) => { if (o.l !== s.l) return false; const dx = o.x - s.x, dz = o.z - s.z, d = hyp(dx, dz); if (Math.abs(dx) > 9 || Math.abs(dz) > 9) return false; return d < 1e-4 || needAlong(s, o, dx / d, dz / d) - d > MIN_DEPTH; };
+    const bad = new Set(ss.filter(s => ex.some(o => hitO(s, o))).map(s => s.i));
+    if (bad.size >= ss.length) { full++; continue }
+    if (bad.size) {
+      customize(c);
+      c.avoidRm = [...bad].map(i => Object.fromEntries(AVF.filter(k => c[k]).map(k => [k, c[k][i]])));
+      AVF.forEach(k => { if (c[k]) c[k] = c[k].filter((_, i) => !bad.has(i)) });
+      c.n = c.pts.length; c.ver = (c.ver || 0) + 1; c._k = null; rm += bad.size;
+    } else c.avoidRm = [];
+    c.avoid = true;
+  }
+  reeval(true);
+  const tail = full ? ` · ${full} cụm đè toàn bộ nên giữ nguyên` : '';
+  toast(on ? (rm ? `Tránh đè: bỏ ${rm} object đè lên cụm khác` : 'Tránh đè: không có object nào đè') + tail : (back ? `Đã trả lại ${back} object` : 'Không có object nào bị bỏ trước đó') + tail);
 }
 export function roleSize(r) { const b = S.brief; if (!b) return 0; const o = r[0] === 'G' ? b.goals[+r.slice(1) - 1] : r[0] === 'S' ? b.sup[+r.slice(1) - 1] : null; return o ? o.size : 0 }
 export function setRings(c, k) { const rs = c.rings; while (rs.length > k) rs.pop(); while (rs.length < k) { const l = rs[rs.length - 1]; const t = l.t; const r = +(l.r + FP(t) * 1.05).toFixed(2); rs.push({ r, t, n: Math.round(TAU * r / (FP(t) * 1.05)), role: l.role }) } c.n = rs.reduce((a, g) => a + g.n, 0) }

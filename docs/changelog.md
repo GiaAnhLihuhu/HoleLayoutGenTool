@@ -301,3 +301,14 @@ Nguyên nhân và cách sửa:
 - **+ Lớp trong / ngoài**: ô Hình thêm **Tam giác** (pattern mới `triR`, khung tam giác đều đỉnh hướng lên). Lớp ngoài ôm mọi object của cụm theo 3 cạnh, cách một bước.
 - **Thư viện pattern: Bát quái** (`bagua`): Thái cực ở giữa (vòng + đường chữ S + 2 chấm âm dương) và 8 quẻ Tiên thiên quanh tâm (Càn, Đoài, Ly, Chấn, Khôn, Cấn, Khảm, Tốn), mỗi quẻ 3 hào — hào liền 3 object, hào đứt 2 object chừa khe. Khoảng 83 object, size theo object của vai trò.
 - Files: `js/gen/patterns.js` (triR, bagua), `js/core/constants.js`, `js/ui/palette.js`, `js/ui/draw-mode.js`, `js/draw/tools.js` (triStroke), `js/ui/layers.js`, `js/ui/transform.js`.
+
+## 2026-12-09 (44) — Đồng bộ code repo với artifact (sửa từ phiên khác)
+Một phiên khác đã sửa thẳng trên artifact mà chưa ghi vào repo. Đã đối chiếu sha256 toàn bộ file artifact ↔ repo: khác ở 5 file JS, nay chép vào repo (`catalog.json` chỉ khác định dạng, nội dung trùng — giữ bản repo). Nội dung các thay đổi đó:
+- **Phím kiểu Unity** (`js/ui/canvas-input.js`, `js/ui/help.js`): giữ **Q** + kéo chuột trái = kéo map (Hand); nhấn nhả Q không kéo = xoay như cũ. Giữ **W** + kéo ở bất kỳ đâu = dời vùng đang chọn (bấm vào cụm chưa chọn thì chọn luôn; đang sửa object thì dời object). Nhả phím / rời cửa sổ thì trả lại con trỏ.
+- **Đổi object ở All objects** (`js/ui/picker.js`): filler đang hiện object cũ (vì là support cùng size) cũng nhận vai trò dòng đó nên đổi theo (`claimFillers`); đổi size thì cập nhật mọi chỗ mang vai trò đó kể cả wrap / alt / vòng / từng điểm lớp sửa tay (`resizeRoles`). Toast gộp số object riêng + filler đã đổi.
+- **Tránh đè cho cụm có sẵn** (`js/ui/inspector.js`): hàng "Tránh đè Có / Không" trong inspector cụm (và khi chọn nhiều cụm). Có: bỏ các object của cụm đang đè lên cụm khác, lưu lại để trả; Không: trả lại. Cụm vẽ tay thì đổi tham số tránh đè của nét rồi vẽ lại. Bấm Có lần nữa sau khi dời cụm để kiểm tra lại.
+- **Mặc định vẽ** (`js/ui/draw-mode.js`): Tránh đè = Không; Trộn = Lặp theo thứ tự.
+
+## 2026-12-09 (45) — Tránh đè cụm theo kích thước thật
+- Nút "Tránh đè" ở inspector cụm trước kiểm tra bằng vòng tròn size trung bình; giờ dùng elip collider thật + hướng object (cùng chuẩn với Gỡ đè / file Unity), lấn < 5 cm coi như vừa chạm. Mặc định cụm vẫn là Không (chỉ bật khi bấm Có).
+- Files: `js/ui/inspector.js`.

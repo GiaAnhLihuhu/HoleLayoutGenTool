@@ -50,9 +50,9 @@ export function init() {
   </tbody></table>
   <h3 style="margin-top:14px">Phím tắt</h3>
   <table class="t"><tbody>
-  <tr><td>Chọn</td><td>Click chọn cả unit (mọi lớp); bảng bên phải có nút từng lớp để sửa riêng · Shift+click · kéo khung</td></tr><tr><td>Kéo map</td><td>Giữ Space, hoặc chuột phải / giữa; cuộn để zoom</td></tr>
-  <tr><td>Di chuyển</td><td>Kéo cụm (snap 0.5 m, giữ Alt tắt snap). Kéo chấm đen = spawn, vòng mở màn đi theo</td></tr>
-  <tr><td>Xoay</td><td>Q / E (45° với template lưới, 15° với template tròn)</td></tr><tr><td>Giãn</td><td>[ / ] đổi k_pitch 1.0–1.6</td></tr>
+  <tr><td>Chọn</td><td>Click chọn cả unit (mọi lớp); bảng bên phải có nút từng lớp để sửa riêng · Shift+click · kéo khung</td></tr><tr><td>Kéo map</td><td>Giữ Q (hoặc Space) + kéo chuột trái, hoặc chuột phải / giữa; cuộn để zoom</td></tr>
+  <tr><td>Di chuyển</td><td>Kéo cụm (snap 0.5 m, giữ Alt tắt snap). Giữ W + kéo ở bất kỳ đâu để dời vùng đang chọn (bấm vào cụm chưa chọn thì chọn luôn). Kéo chấm đen = spawn, vòng mở màn đi theo</td></tr>
+  <tr><td>Xoay</td><td>Nhấn nhả Q / E (45° với template lưới, 15° với template tròn). Q chỉ xoay khi nhả mà không kéo</td></tr><tr><td>Giãn</td><td>[ / ] đổi k_pitch 1.0–1.6</td></tr>
   <tr><td>Đổi</td><td>P pattern · R vai trò · V toán tử</td></tr><tr><td>Copy / dán</td><td>Chọn cụm → Ctrl/Cmd+C → di chuột tới chỗ cần → Ctrl/Cmd+V</td></tr><tr><td>Sửa object</td><td>Bấm đúp một object: kéo để dời, Delete để xoá, bảng bên phải để đổi vai trò / đổi object. Esc để thoát</td></tr><tr><td>Thêm</td><td>Thêm vào map → Thư viện…: bấm mục rồi bấm lên map, hoặc kéo thả</td></tr><tr><td>Khác</td><td>L khoá · Ctrl/Cmd+D nhân bản · Delete xoá · Ctrl/Cmd+Z / Shift+Z undo/redo</td></tr>
   <tr><td>Lớp</td><td>Z zone tiến độ · D khu (Mở màn → Finale) · U ground · T mốc · K ký hiệu · nút Vùng, Rải goal</td></tr></tbody></table>
   <p class="mu sm" style="margin-top:12px">Số còn tạm (⚠): bảng stage hố, hằng GroundGenerator, scale bomb L 2.0 / M 1.5 / S 1.0. Sửa trong mục gập ở cột trái. Tự review bằng ảnh (§10) chưa chạy trong tool: <code>meta.review</code> để trống.</p>

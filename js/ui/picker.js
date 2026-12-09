@@ -5,6 +5,7 @@ import { $, esc } from '../core/dom.js';
 import { clamp } from '../core/math.js';
 import { S } from '../core/state.js';
 import { store } from '../core/store.js';
+import { fillerId } from '../data/catalog.js';
 import { remapRoles, renderBrief } from './brief-form.js';
 import { ICEXPAND, ICSHRINK } from './icons.js';
 import { toast } from './toast.js';
@@ -86,18 +87,49 @@ export function replaceObjId(oldId, newId, t) {
   if (S.draw?.items) S.draw.items.forEach(it => { if (it.key === 'id:' + oldId) it.key = 'id:' + newId; });
   return n;
 }
+/** Slot filler (vai trò F) đang hiện object oldId (vì oldId là support cùng size) → nhận vai trò role của dòng đó,
+ *  để khi đổi object ở All objects thì mọi object đang hiện là oldId trên map đều đổi theo. Gọi TRƯỚC khi đổi brief. Trả số object. */
+function claimFillers(oldId, role) {
+  const B = S.brief; if (!S.L || !B) return 0; const isOld = t => fillerId(B, t) === oldId; let n = 0;
+  for (const k of S.L.clumps) {
+    if (k.kind === 'bomb' || k.kind === 'haz') continue; let hit = false;
+    if (k.pat === 'poly' && k.sr) k.sr.forEach((r, j) => { if ((r || k.role) === 'F' && !k.sid?.[j] && isOld(k.st?.[j] ?? k.tier)) { k.sr[j] = role; n++; hit = true; } });
+    if (k.pat !== 'poly' && k.role === 'F' && !k.objId && isOld(k.tier)) { k.role = role; n += k.n | 0; hit = true; }
+    if (k.alt && (k.alt.role || 'F') === 'F' && isOld(k.alt.t || k.tier)) { k.alt.role = role; n += k.altN | 0; hit = true; }
+    if (k.wrap && k.wrap.role === 'F' && isOld(k.wrap.t)) { k.wrap.role = role; n += k.wrap.n | 0; hit = true; }
+    (k.rings || []).forEach(g => { if (g.role === 'F' && !g.id && isOld(g.t)) { g.role = role; n += g.n | 0; hit = true; } });
+    if (hit) { k.ver = (k.ver || 0) + 1; k._k = null; }
+  }
+  return n;
+}
+/** Đổi size mọi chỗ trên map mang một trong các vai trò roles: cả lớp, wrap, alt, vòng, và từng điểm của lớp sửa tay / nét vẽ. */
+function resizeRoles(roles, t) {
+  for (const k of S.L.clumps) {
+    let hit = false;
+    if (roles.has(k.role)) { k.tier = t; hit = true; }
+    if (k.wrap && roles.has(k.wrap.role)) { k.wrap.t = t; hit = true; }
+    if (k.alt && roles.has(k.alt.role)) { k.alt.t = t; hit = true; }
+    (k.rings || []).forEach(g => { if (roles.has(g.role) && !g.id) { g.t = t; hit = true; } });
+    if (k.pat === 'poly' && k.sr && k.st) k.sr.forEach((r, j) => { if (roles.has(r || k.role) && !k.sid?.[j]) { k.st[j] = t; hit = true; } });
+    if (hit) { k.ver = (k.ver || 0) + 1; k._k = null; }
+  }
+}
 export function pickItem(key, id) {
   const b = S.brief; const i = +key.slice(1); const o = (key[0] === 'g' ? b.goals : b.sup)[i]; const c = S.byId.get(id); if (!c) return;
   if (key[0] === 's' && id !== o.id && b.sup.some(x => x.id === id)) { toast(id + ' đã có trong All objects. Sửa SL ở dòng đó thay vì thêm dòng trùng.'); return }
   if (S.L) pushUndo();
-  const old = o.size; const oldId = o.id; o.id = id; o.size = c.pts;
+  const old = o.size; const oldId = o.id;
+  const gk = oldId ? b.goals.findIndex(g => g.id === oldId) : -1; const roles = new Set([(key[0] === 'g' ? 'G' : 'S') + (i + 1)]); if (gk >= 0) roles.add('G' + (gk + 1));
+  const nF = oldId && oldId !== id && key[0] === 's' && !o.goal ? claimFillers(oldId, 'S' + (i + 1)) : 0;
+  o.id = id; o.size = c.pts;
   // Goal và dòng All objects cùng ID là một: đổi bên này thì bên kia đổi theo.
   if (oldId && key[0] === 's' && o.goal) b.goals.concat(b.sup).forEach(x => { if (x.id === oldId) { x.id = id; x.size = c.pts; } }); const role = (key[0] === 'g' ? 'G' : 'S') + (i + 1);
   const nRep = oldId && oldId !== id ? replaceObjId(oldId, id, c.pts) : 0;
-  if (nRep) toast(`Đã đổi ${nRep} object ${oldId} đang đặt riêng trên map sang ${id}.`);
-  if (S.L && old !== c.pts) {
-    S.L.clumps.forEach(k => { if (k.role === role) k.tier = c.pts; if (k.wrap && k.wrap.role === role) k.wrap.t = c.pts; if (k.alt && k.alt.role === role) k.alt.t = c.pts; (k.rings || []).forEach(g => { if (g.role === role) g.t = c.pts }) });
-    toast(`${role} đổi size ${old} → ${c.pts}. Các cụm ${role} đã cập nhật; nên Gen lại để bố cục chuẩn.`)
-  }
+  if (S.L && old !== c.pts) resizeRoles(roles, c.pts);
+  const msg = [];
+  if (nRep) msg.push(`${nRep} object đặt riêng`);
+  if (nF) msg.push(`${nF} object filler đang dùng ${oldId} (nay mang vai trò ${role})`);
+  if (msg.length) toast(`Đã đổi sang ${id}: ${msg.join(' + ')}.`);
+  if (S.L && old !== c.pts) toast(`${role} đổi size ${old} → ${c.pts}. Mọi object ${role} trên map đã cập nhật; nên Gen lại để bố cục chuẩn.`);
   store.set('brief', b); renderBrief(); reeval(true)
 }
